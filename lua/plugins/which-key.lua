@@ -3,9 +3,12 @@ return {
   event = "VeryLazy",
   opts = {
     spec = {
+      { "<leader>b", group = "build and test" },
+      { "<leader>p", group = "project" },
       { "<leader>c", group = "code" },
       { "<leader>f", group = "find" },
-      { "<leader>g", group = "github (octo)" },
+      { "<leader>D", group = "debug" },
+      { "<leader>g", group = "git and GitHub" },
       { "<leader>h", group = "git hunks" },
       { "<leader>m", group = "markdown" },
       { "<leader>t", group = "toggles" },

@@ -21,6 +21,10 @@ return function(T)
   T.file("build/compile_commands.json", { "[]" })
   assert(vim.uv.fs_symlink("build/compile_commands.json", "compile_commands.json"))
   local cases = {
+    { "toml", "taplo", "taplo" },
+    { "cmake", "neocmake", "neocmakelsp" },
+    { "json", "jsonls", "vscode-json-language-server" },
+    { "yaml", "yamlls", "yaml-language-server" },
     { "cpp", "clangd", "/opt/homebrew/opt/llvm/bin/clangd" },
     { "go", "gopls", "gopls" },
     { "lua", "lua_ls", "lua-language-server" },
@@ -84,10 +88,24 @@ return function(T)
       end)
     end
   end
+  for _, name in ipairs({ "jsonls", "yamlls" }) do
+    T.test(name .. " reports invalid input", function()
+      local buf = buffers[name]
+      assert(clients[name], "missing " .. name)
+      vim.api.nvim_set_current_buf(buf)
+      vim.api.nvim_buf_set_lines(buf, 0, -1, false, { name == "jsonls" and '{"broken": ]' or "broken: [}" })
+      assert(
+        vim.wait(5000, function()
+          return #vim.diagnostic.get(buf, { severity = vim.diagnostic.severity.ERROR }) > 0
+        end, 50),
+        "missing diagnostics"
+      )
+    end)
+  end
   vim.lsp.rpc.start = start
   T.test("clangd uses Homebrew LLVM and resolved compilation database", function()
     assert(clients.clangd and clang_command, "missing clangd launch")
-    T.eq(cases[1][3], clang_command[1])
+    T.eq("/opt/homebrew/opt/llvm/bin/clangd", clang_command[1])
     local expected = "--compile-commands-dir=" .. vim.uv.fs_realpath("build")
     assert(vim.tbl_contains(clang_command, expected), vim.inspect(clang_command))
   end)

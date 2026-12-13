@@ -11,7 +11,7 @@ This is my personal setup for **Apple Silicon macOS with Homebrew**. Other platf
 
 ### System dependencies
 
-Mason installs lua_ls, gopls, rust_analyzer, pyright, sqls, graphql, zls and ts_ls. The explicit list in `lua/plugins/lsp.lua` controls which servers Neovim enables.
+Mason installs lua_ls, gopls, rust_analyzer, pyright, sqls, graphql, zls, ts_ls, taplo, neocmake, jsonls and yamlls. The explicit list in `lua/plugins/lsp.lua` controls which servers Neovim enables.
 
 - **Zig** uses `/opt/homebrew/bin/zls` when available, with Mason as a fallback. Keep ZLS and Zig on the same major and minor version.
 - **C/C++** uses Homebrew LLVM's `/opt/homebrew/opt/llvm/bin/clangd` to match the local compiler and avoid C++20 module PCM compatibility issues.
@@ -23,7 +23,7 @@ Everything else — formatters, language runtimes invoked by those formatters, a
 |------|---------|
 | `neovim` | The editor itself |
 | `git` | Required by lazy.nvim and gitsigns |
-| `node` | Node.js and npm for Mason's pyright, GraphQL, and TypeScript servers |
+| `node` | Node.js and npm for Mason's pyright, GraphQL, TypeScript, JSON and YAML servers |
 | `tree-sitter-cli` | Treesitter parser installation (>= 0.26.1; `tree-sitter` alone installs only the library) |
 | `gh` | GitHub CLI for Octo; requires authentication |
 | `ripgrep` | Telescope live grep |
@@ -36,14 +36,16 @@ Everything else — formatters, language runtimes invoked by those formatters, a
 | `buf` | Provides `buf_ls`, the Protobuf language server (Mason's package is archived) |
 | `stylua` | Lua formatter |
 | `ruff` | Python linting, formatting and import sorting |
+| `cmake` | CMake and CTest for CMake projects |
+| `pytest` | Python tests and the workflow integration suite |
 | `shellcheck` | Shell script linting |
 | `sqlfluff` | SQL formatter and linter |
 | `font-jetbrains-mono-nerd-font` | A Nerd Font for icons, including the code block language icons from render-markdown (Homebrew cask) |
 
-Install everything with Homebrew in one shot:
+Install the system tools with Homebrew. For Python testing, activate a project environment with `pytest` on PATH before starting Neovim.
 
 ```sh
-brew install neovim git node tree-sitter-cli gh ripgrep fd llvm go rust zig zls buf stylua ruff shellcheck sqlfluff
+brew install neovim git node tree-sitter-cli gh ripgrep fd llvm go rust zig zls buf stylua ruff shellcheck sqlfluff cmake
 brew install --cask font-jetbrains-mono-nerd-font
 ```
 
@@ -81,6 +83,10 @@ Open Neovim and lazy.nvim will bootstrap itself and install all plugins automati
 
 Parser and LSP installation may take a moment on the first launch. Use `:checkhealth nvim-treesitter`, `:checkhealth mason`, `:Mason`, and `:ConformInfo` to inspect setup problems.
 
+### Debug adapters
+
+Run `:MasonInstall delve debugpy js-debug-adapter` once on a new machine. Native debugging uses the LLDB adapter supplied by Xcode or the Command Line Tools. Check it with `xcrun --find lldb-dap`. For the locked nvim-dap version use Neovim 0.12.7 or newer.
+
 ## Testing
 
 Run `make test-all` to check the configuration, plugins and installed language tools. See the [test guide](tests/README.md) for individual suites and prerequisites.
@@ -114,6 +120,7 @@ For C++ modules, clangd uses the compilation database at each client's project r
 init.lua                  -- Entry point
 lua/
   config/
+    project.lua           -- Project commands, quickfix and sessions
     review.lua            -- Branch comparison and restoration
     options.lua           -- Editor options (tabs, search, UI, etc.)
     keys.lua              -- Global keymaps
@@ -121,20 +128,24 @@ lua/
     lazy.lua              -- lazy.nvim bootstrap
   plugins/
     autopairs.lua         -- Auto-close brackets/parens/quotes
-    cmp.lua               -- Completion (nvim-cmp + LuaSnip)
+    cmp.lua               -- Completion (nvim-cmp + LuaSnip + friendly-snippets)
     colorscheme.lua       -- Colorschemes (kanagawa, rose-pine, catppuccin, gruvbox-material)
     conform.lua           -- Formatting (clang-format, gofmt, stylua, ruff, rustfmt, sqlfluff, zigfmt)
+    dap.lua               -- Debug adapters, breakpoints, stepping and inspection
+    diffview.lua          -- Git history and side-by-side comparisons
     gitsigns.lua          -- Git hunk signs and actions
     lint.lua              -- SQLFluff, Ruff and ShellCheck
-    lsp.lua               -- LSP via Mason + vim.lsp.config (lua_ls, gopls, clangd, rust_analyzer, pyright, sqls, graphql, zls, ts_ls, buf_ls) + inlay hints
+    lsp.lua               -- LSP via Mason + vim.lsp.config (lua_ls, gopls, clangd, rust_analyzer, pyright, sqls, graphql, zls, ts_ls, buf_ls, taplo, neocmake, jsonls, yamlls) + inlay hints
     lualine.lua           -- Status line
     neo-tree.lua          -- File explorer
     octo.lua              -- GitHub issues & PRs (:Octo)
     render-markdown.lua   -- In-buffer markdown rendering (:RenderMarkdown)
     surround.lua          -- Add, replace and remove surrounding pairs
+    test.lua              -- vim-test runners and quickfix output
     textobjects.lua       -- Structural selections and motions
     telescope.lua         -- Fuzzy finder (with fzf-native)
     treesitter.lua        -- Syntax highlighting
+    trouble.lua           -- Persistent diagnostics panel
     which-key.lua         -- Keymap hints
   colors/
     gruvbox-material-{hard,medium,soft}-{dark,light}.lua  -- Gruvbox Material variants
@@ -167,6 +178,51 @@ Leader key is `<Space>`.
 | `<leader>/` or `<Esc>` | Clear search highlight |
 | `J` / `K` (visual) | Move selected lines down/up |
 
+### Build, run and test
+
+Save your edits first. Commands run asynchronously on files on disk. A failed command opens quickfix automatically. Use `:cnext` and `:cprev` to jump between recognized locations. Output without a location remains available in the list.
+
+| Key | Action |
+|-----|--------|
+| `<leader>bb` | Build the project |
+| `<leader>br` | Run the project |
+| `<leader>bt` | Run the project test command |
+| `<leader>bn` | Run the nearest test |
+| `<leader>bf` | Test the current file or package |
+| `<leader>bs` | Run the suite for the detected test runner |
+| `<leader>bl` | Repeat the last vim-test command |
+| `<leader>bc` | Send SIGTERM to the running command |
+| `<leader>bq` | Open the current quickfix list |
+
+Build, run and project test commands use the nearest directory containing a marker below, `.git` or `.nvim.lua`. If none exists, they use the working directory. The first matching row with a command for the requested action wins.
+
+| Marker | Build | Run | Test |
+|---|---|---|---|
+| `Makefile` | `make build` | `make run` | `make test` |
+| `Cargo.toml` | `cargo build` | `cargo run` | `cargo test` |
+| `go.mod` | `go build ./...` | `go run .` | `go test ./...` |
+| `build.zig` | `zig build` | `zig build run` | `zig build test` |
+| `package.json` | `npm run build` | `npm start` | `npm test` |
+| `CMakeLists.txt` | `cmake --build build` | — | `ctest --test-dir build --output-on-failure` |
+| `pyproject.toml` | — | — | `pytest` |
+
+Configure a CMake build directory first. For a custom layout, put an override like this in a trusted `.nvim.lua` at the project root. Each array contains an executable followed by its arguments.
+
+```lua
+local root = vim.fs.dirname(debug.getinfo(1, "S").source:sub(2))
+require("config.project").commands[root] = {
+  build = { "make", "all" },
+  run = { "./build/app" },
+  test = { "make", "test-all" },
+}
+```
+
+The nearest, file, suite and repeat actions use vim-test's runner detection. Open a test file first and have its runner on PATH. Go file tests run at package scope. The runner accepts one noninteractive command at a time and shows output when it finishes. Use a terminal for interactive programs.
+
+### Project sessions
+
+`<leader>ps` saves the current editor layout, including listed buffers, splits and tabs, under the detected project root's key in Neovim's state directory. Saving again replaces that snapshot. Session files do not store unsaved text. From the same project, press `<leader>pr` to restore it. Restoration stops if any buffer has unsaved changes.
+
 ### Structural editing
 
 | Key | Action |
@@ -183,10 +239,33 @@ Leader key is `<Space>`.
 
 Text objects work in Visual mode and with operators. For example, `yif` copies the body of a function. Available objects depend on the language's Treesitter queries.
 
-### Diagnostics
+### Debugging
+
+Press `<leader>Db` on an executable line, then `<leader>Dc` to launch. Use uppercase `D` for debugging. Lowercase `<leader>d` still shows the diagnostic under the cursor.
 
 | Key | Action |
 |-----|--------|
+| `<leader>Db` | Toggle a breakpoint |
+| `<leader>Dc` | Start or continue |
+| `<leader>Do` / `<leader>Di` / `<leader>Du` | Step over / into / out |
+| `<leader>Dh` | Inspect the value under the cursor |
+| `<leader>Ds` / `<leader>Df` | Show variables / call stack |
+| `<leader>Dr` | Toggle the debug REPL |
+| `<leader>Dt` | Terminate the session |
+
+- **C, C++, Rust and Zig** use LLDB. Build with debug symbols and select the executable when prompted.
+- **Go** uses Delve. Choose the current package or its tests.
+- **Python** uses debugpy. It runs the current file with the project’s `.venv/bin/python` when present, otherwise `python3` on PATH.
+- **JavaScript and TypeScript** run the current file with Node. TypeScript requires a Node version that supports the syntax used by your file. Browser and bundler projects need their own launch configuration.
+
+### Diagnostics
+
+The Trouble panel updates while you edit and stays open when the last issue clears. Toggle it closed before switching between workspace and buffer views.
+
+| Key | Action |
+|-----|--------|
+| `<leader>xx` | Toggle workspace diagnostics panel |
+| `<leader>xb` | Toggle current buffer diagnostics panel |
 | `]e` / `[e` | Next / previous error, skipping warnings |
 | `<leader>xl` | Current buffer diagnostics in the location list |
 | `<leader>xq` | All known diagnostics in the quickfix list |
@@ -243,6 +322,17 @@ Text objects work in Visual mode and with operators. For example, `yif` copies t
 
 Use `:BranchReview [ref]` for a [branch-relative review](docs/BRANCH_DIFF_REVIEW.md). The default target is the locally recorded `origin/HEAD`, then local `main` or `master`. Press `<leader>hv` again to leave review. The stage and reset hunk shortcuts are disabled in the reviewed repository until you exit.
 
+### Git history and side-by-side diffs
+
+| Key | Action |
+|-----|--------|
+| `<leader>gd` | Compare working changes and staged files in Diffview |
+| `<leader>gf` | Browse the current file’s history |
+| `<leader>gl` | Browse repository history |
+| `<leader>gc` | Close the diff or history tab |
+
+Use `:DiffviewOpen origin/main...HEAD` to compare committed changes from a merge-base. Substitute the target ref for your repository. Select a range visually and run `:DiffviewFileHistory` for line history.
+
 ### GitHub (octo.nvim)
 
 | Key | Action |
@@ -262,6 +352,8 @@ Use `:BranchReview [ref]` for a [branch-relative review](docs/BRANCH_DIFF_REVIEW
 | `<leader>mt` | Toggle in-buffer rendering (markdown buffers) |
 
 ### Completion (insert mode)
+
+LuaSnip loads friendly-snippets on demand. For example, type `req` in Lua and select the require snippet. Use Tab and Shift-Tab to move between placeholders when the menu is closed.
 
 | Key | Action |
 |-----|--------|
@@ -285,5 +377,8 @@ Use `:BranchReview [ref]` for a [branch-relative review](docs/BRANCH_DIFF_REVIEW
 | Protobuf | buf_ls (system `buf`) | buf_ls (fallback) | yes | -- |
 | HTML/CSS | -- | -- | yes | -- |
 | Bash | -- | -- | yes | -- |
-| JSON/YAML | -- | -- | yes | -- |
+| JSON / JSONC | jsonls | jsonls (fallback) | yes | -- |
+| YAML | yamlls | yamlls (fallback) | yes | -- |
+| TOML | taplo | taplo (fallback) | yes | -- |
+| CMake | neocmake | LSP when available | yes | -- |
 | Markdown | -- | -- | yes (+ render-markdown) | -- |

@@ -94,7 +94,7 @@ return function(T)
     assert(not map(" f").callback and not map(" f").rhs, "Space f is an action and a prefix")
   end)
 
-  test("all ten language servers enabled", function()
+  test("all configured language servers enabled", function()
     for name, enabled in pairs(T.enabled) do
       assert(enabled, name)
     end
@@ -191,6 +191,8 @@ return function(T)
     "zig",
     "proto",
     "tsx",
+    "toml",
+    "cmake",
   }) do
     test("parser provisioned and usable: " .. lang, function()
       assert(vim.tbl_contains(vim.g.test_parsers, lang), "missing from install list")
@@ -198,7 +200,7 @@ return function(T)
       assert(parser and parser:parse()[1], "missing or incompatible parser")
     end)
   end
-  for _, ext in ipairs({ "ts", "tsx", "jsx", "lua", "cpp", "proto", "md" }) do
+  for _, ext in ipairs({ "ts", "tsx", "jsx", "lua", "cpp", "proto", "md", "toml", "cmake", "json", "yaml" }) do
     test("highlighting starts for ." .. ext, function()
       T.open("sample." .. ext, { "example" })
       assert(vim.treesitter.highlighter.active[vim.api.nvim_get_current_buf()], "inactive for " .. vim.bo.ft)

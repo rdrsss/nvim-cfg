@@ -37,7 +37,8 @@ Personal Neovim config using lazy.nvim as the plugin manager. Requires Neovim >=
 - **TypeScript/JavaScript**: ts_ls (LSP, with inlay hints) + treesitter
 - **Protobuf**: buf_ls (LSP, runs off the system `buf` binary — not Mason) + treesitter (`proto`)
 - **Shell**: ShellCheck (linter for sh and bash) + treesitter
-- **Treesitter-only** (parsers installed, no LSP wired up): vim, vimdoc, json, yaml, html, css
+- **TOML, CMake, JSON/JSONC and YAML**: taplo, neocmake, jsonls and yamlls respectively + treesitter
+- **Treesitter-only** (parsers installed, no LSP wired up): vim, vimdoc, html, css
 - **Markdown**: treesitter + render-markdown.nvim (in-buffer rendering, `lua/plugins/render-markdown.lua`); no LSP or formatter
 
 ## Adding a New Language

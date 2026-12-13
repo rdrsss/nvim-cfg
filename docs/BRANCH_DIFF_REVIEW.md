@@ -24,6 +24,8 @@ The `<leader>hs` and `<leader>hr` shortcuts are disabled for the reviewed worktr
 
 The integration uses plugin state from the locked Gitsigns and Neo-tree revisions. Run `sh tests/run.sh review` after upgrading either plugin.
 
+For [side-by-side comparison](../README.md#git-history-and-side-by-side-diffs), open Diffview with `<leader>gd` or compare two refs with `:DiffviewOpen base..tip`. Diffview opens a separate tab. The branch review toggle continues to work in the editing buffer.
+
 ## 3. Existing single-plugin options
 
 These are alternatives considered during design.
@@ -42,12 +44,6 @@ place, with `goto_hunk` navigation and live (debounced) updates.
 **Gap**: default reference is the git index — diffing against an arbitrary branch needs a
 **custom source** (an `attach` fn calling `set_ref_text`), which is exactly the
 merge-base glue from §2, just inside mini.diff's model.
-
-### `sindrets/diffview.nvim` — best "pull a branch and drill" panel
-`:DiffviewOpen main...HEAD` gives a file panel of every changed file; `<tab>`/`<s-tab>`
-cycle through them. The canonical branch-review tool.
-**Gap**: split/side-by-side diff, **not** in-place green-in-buffer; a dedicated tabpage,
-not your normal editing surface.
 
 ### `esmuellert/codediff.nvim` — VSCode-style
 Two-tier (line + character) highlighting, side-by-side **or** inline layouts, compares

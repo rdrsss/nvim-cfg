@@ -115,4 +115,40 @@ return function(T)
     end))
     T.eq("", git("status", "--porcelain"))
   end)
+  T.test("Diffview opens file and repository history and working changes", function()
+    vim.api.nvim_set_current_buf(buf)
+    T.file(root .. "/a.txt", { "edited" })
+    vim.cmd("edit!")
+    local tab = vim.api.nvim_get_current_tabpage()
+    for _, key in ipairs({ "gf", "gl", "gd" }) do
+      assert(vim.fn.maparg(" " .. key, "n", false, true).desc, key)
+      vim.api.nvim_feedkeys(" " .. key, "mx", false)
+      assert(
+        vim.wait(5000, function()
+          local view = require("diffview.lib").get_current_view()
+          if not view then
+            return false
+          end
+          local windows = vim.tbl_filter(function(win)
+            return vim.wo[win].diff
+          end, vim.api.nvim_tabpage_list_wins(0))
+          if #windows ~= 2 then
+            return false
+          end
+          if key == "gd" then
+            return view.files and #view.files.working == 1
+          end
+          return view.panel.entries and #view.panel.entries == (key == "gf" and 2 or 4)
+        end, 40),
+        "view did not populate: " .. key
+      )
+      vim.api.nvim_feedkeys(" gc", "mx", false)
+      assert(
+        vim.wait(2000, function()
+          return vim.api.nvim_get_current_tabpage() == tab
+        end),
+        "tab not restored"
+      )
+    end
+  end)
 end

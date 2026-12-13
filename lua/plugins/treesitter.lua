@@ -9,6 +9,8 @@ return {
       "vimdoc",
       "bash",
       "json",
+      "toml",
+      "cmake",
       "yaml",
       "markdown",
       "markdown_inline",

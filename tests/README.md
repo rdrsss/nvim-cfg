@@ -6,9 +6,9 @@ Run `make test-all` from the repository root to run every group even if one fail
 | --- | --- |
 | `make check` | Parse the Lua files, validate lockfile entries and run StyLua in check mode |
 | `make test` | Start the editor, check installed plugin revisions, exercise mappings, snippets, tab focus, highlighting, Git hunks and themes |
-| `make test-integration` | Run external formatters, SQLFluff and language servers against temporary projects, then exercise editing and branch review |
+| `make test-integration` | Run external formatters, SQLFluff and language servers against temporary projects, then exercise editing, branch review, project workflows, panels and debugging |
 | `make audit` | Check review preferences, API usage, reloading, recovery and documentation |
-| `sh tests/run.sh sql` | Run one group. Valid names are `editor`, `format`, `sql`, `servers`, `editing`, `review` and `audit` |
+| `sh tests/run.sh sql` | Run one group. Valid names are `editor`, `format`, `sql`, `servers`, `editing`, `review`, `workflows`, `tools`, `debug` and `audit` |
 
 Use the [normal installation](../README.md#installation) first. The runner uses Neovim, Git, the existing plugin checkouts, compiled parsers and Mason tools. Integration checks also require the system tools listed in the README. Missing tools fail their checks. No additional test framework is required.
 
@@ -19,6 +19,10 @@ Each group starts a fresh headless Neovim process in a temporary working directo
 The server group starts real clients in a temporary Git repository. It checks initialization, mappings, clangd launch arguments and TypeScript and Protobuf formatting after the servers are ready. The sqls fixture uses in-memory SQLite. No external database or GitHub account is required. Other groups disable the configured language servers to keep LSP fallback from masking formatter failures.
 
 The editing group checks structural motions, surround editing, per-buffer formatting, unsaved Python and shell diagnostics, and location and quickfix lists. The review group creates a disposable Git repository with diverging branches and checks the tree, hunk bases, and exit behavior.
+
+The workflows group needs Make, Go and pytest. Its temporary Makefile, Python test and Go test deliberately fail to verify quickfix navigation. The expected command failures appear alongside the passing assertions. The group also checks command overrides, cancellation, session restore and Lua snippets.
+
+The tools group exercises Trouble with synthetic diagnostics. The review group also checks Diffview against the disposable repository. The debug group launches temporary programs through LLDB, Delve, debugpy and the Node debug adapter. It needs the [debug adapters](../README.md#debug-adapters), a Node version with native TypeScript support, Python 3 and local C, C++, Rust, Zig and Go toolchains. Each program must stop on the requested line and resume. Python also exercises step-over.
 
 ## Reading results
 

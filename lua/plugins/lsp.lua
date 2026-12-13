@@ -8,7 +8,20 @@ return {
     dependencies = { "williamboman/mason.nvim" },
     opts = {
       automatic_enable = false,
-      ensure_installed = { "lua_ls", "gopls", "rust_analyzer", "sqls", "graphql", "pyright", "zls", "ts_ls" },
+      ensure_installed = {
+        "lua_ls",
+        "gopls",
+        "rust_analyzer",
+        "sqls",
+        "graphql",
+        "pyright",
+        "zls",
+        "ts_ls",
+        "taplo",
+        "neocmake",
+        "jsonls",
+        "yamlls",
+      },
     },
   },
   {
@@ -23,6 +36,8 @@ return {
       vim.lsp.config("*", {
         capabilities = require("cmp_nvim_lsp").default_capabilities(),
       })
+
+      vim.lsp.config("jsonls", { settings = { json = { validate = { enable = true } } } })
 
       vim.lsp.config("lua_ls", {
         settings = {
@@ -131,6 +146,10 @@ return {
         "zls",
         "ts_ls",
         "buf_ls",
+        "taplo",
+        "neocmake",
+        "jsonls",
+        "yamlls",
       })
 
       vim.api.nvim_create_autocmd("LspAttach", {

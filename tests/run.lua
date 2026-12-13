@@ -7,7 +7,22 @@ end
 local T = {
   root = vim.env.TEST_ROOT,
   cwd = vim.fn.getcwd(),
-  servers = { "clangd", "lua_ls", "gopls", "rust_analyzer", "sqls", "graphql", "pyright", "zls", "ts_ls", "buf_ls" },
+  servers = {
+    "clangd",
+    "lua_ls",
+    "gopls",
+    "rust_analyzer",
+    "sqls",
+    "graphql",
+    "pyright",
+    "zls",
+    "ts_ls",
+    "buf_ls",
+    "taplo",
+    "neocmake",
+    "jsonls",
+    "yamlls",
+  },
 }
 
 function T.test(name, run)

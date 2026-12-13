@@ -31,3 +31,15 @@ map("n", "[e", function()
 end, { desc = "Previous error" })
 map("n", "<leader>xl", vim.diagnostic.setloclist, { desc = "Buffer diagnostics in location list" })
 map("n", "<leader>xq", vim.diagnostic.setqflist, { desc = "All diagnostics in quickfix" })
+
+-- Project commands and sessions
+local project = require("config.project")
+for key, action in pairs({ b = "build", r = "run", t = "test" }) do
+  map("n", "<leader>b" .. key, function()
+    project.run(action)
+  end, { desc = "Project " .. action })
+end
+map("n", "<leader>bc", project.stop, { desc = "Stop project command" })
+map("n", "<leader>bq", "<cmd>botright copen<cr>", { desc = "Open quickfix output" })
+map("n", "<leader>ps", project.save, { desc = "Save project session" })
+map("n", "<leader>pr", project.restore, { desc = "Restore project session" })

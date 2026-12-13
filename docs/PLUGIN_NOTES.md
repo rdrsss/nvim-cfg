@@ -64,18 +64,6 @@ return {
 
 **Cost**: small. **Why install**: faster navigation than `Ctrl-d`/`Ctrl-u` for in-screen jumps. Some people find it indispensable; others bounce off it.
 
-### `rafamadriz/friendly-snippets` — snippet library for LuaSnip
-This config already wires LuaSnip into nvim-cmp, but nothing populates it with snippets. Adding this gives you VSCode-style snippets for every language out of the box.
-
-```lua
--- in lua/plugins/cmp.lua dependencies:
-"rafamadriz/friendly-snippets",
--- and in cmp.lua config(), add:
-require("luasnip.loaders.from_vscode").lazy_load()
-```
-
-**Cost**: tiny. **Why install**: snippets are dead weight without a library.
-
 ### `lukas-reineke/indent-blankline.nvim` — indent guides
 Vertical lines showing indentation levels. Pure visual aid.
 
@@ -92,29 +80,9 @@ return {
 
 **Cost**: tiny. **Why install**: helps with deeply-nested code.
 
-### `folke/trouble.nvim` — diagnostics / quickfix UI
-Pretty list view for diagnostics, references, LSP symbols, and quickfix. Telescope's `<leader>fd` already shows diagnostics, so this is partial overlap — but Trouble's persistent floating list works better for multi-file refactors.
-
-```lua
-return {
-  "folke/trouble.nvim",
-  cmd = "Trouble",
-  opts = {},
-  keys = {
-    { "<leader>xx", "<cmd>Trouble diagnostics toggle<cr>", desc = "Diagnostics (Trouble)" },
-    { "<leader>xq", "<cmd>Trouble quickfix toggle<cr>", desc = "Quickfix (Trouble)" },
-  },
-}
-```
-
-**Cost**: small. **Why install**: nicer than telescope for sustained diagnostic work.
-
 ---
 
 ## Worth considering, situationally
-
-### `mfussenegger/nvim-dap` — debugger
-Debug Adapter Protocol client. Needs per-language adapter setup (`nvim-dap-go`, `codelldb` for Rust/C++, `debugpy` for Python). Significant config investment; only worth it if you actually use debuggers regularly. The "easy mode" plugin pair is `rcarriga/nvim-dap-ui` + `theHamsta/nvim-dap-virtual-text`.
 
 ### `folke/noice.nvim` — cmdline / messages / popups overhaul
 Replaces the bottom-of-screen cmdline with a floating prompt, routes `:messages` and notifications through a nicer UI. Some people love it; some hit weird edge cases with plugins that print to the cmdline. Try cautiously.
@@ -167,5 +135,9 @@ Skip unless you actively want AI assistance in Neovim. All require an API key or
 ---
 
 ## Already installed
+
+See [debugging](../README.md#debugging) for nvim-dap, [diagnostics](../README.md#diagnostics) for Trouble, and [Git history](../README.md#git-history-and-side-by-side-diffs) for Diffview.
+
+LuaSnip loads friendly-snippets through nvim-cmp. The [project commands](../README.md#build-run-and-test) include vim-test and quickfix integration.
 
 See the [structural editing mappings](../README.md#structural-editing) for nvim-surround and nvim-treesitter-textobjects. The visual `S` binding belongs to nvim-surround, so choose a different key if experimenting with Flash.
