@@ -6,7 +6,7 @@ This is my personal setup for **Apple Silicon macOS with Homebrew**. Other platf
 
 ## Requirements
 
-- Neovim >= 0.12 (required by the locked nvim-treesitter version)
+- Neovim >= 0.12 (use 0.12.7 or newer for debugging and the full test suite)
 - Xcode Command Line Tools (`xcode-select --install`) for `make` and a C compiler — needed to build telescope-fzf-native and treesitter parsers
 
 ### System dependencies
@@ -37,15 +37,16 @@ Everything else — formatters, language runtimes invoked by those formatters, a
 | `stylua` | Lua formatter |
 | `ruff` | Python linting, formatting and import sorting |
 | `cmake` | CMake and CTest for CMake projects |
+| `python3` | Python runtime for debugpy and Python programs |
+| `actionlint` | Checks the GitHub Actions workflow |
 | `pytest` | Python tests and the workflow integration suite |
 | `shellcheck` | Shell script linting |
 | `sqlfluff` | SQL formatter and linter |
 | `font-jetbrains-mono-nerd-font` | A Nerd Font for icons, including the code block language icons from render-markdown (Homebrew cask) |
 
-Install the system tools with Homebrew. For Python testing, activate a project environment with `pytest` on PATH before starting Neovim.
+After cloning, run `make deps` from the repository root. This installs Neovim if needed and uses Homebrew for missing commands. If Neovim is already available, preview the formula list with `nvim -l scripts/deps.lua --dry-run`. Existing executables are accepted without upgrading them. The terminal font is optional and installed separately.
 
 ```sh
-brew install neovim git node tree-sitter-cli gh ripgrep fd llvm go rust zig zls buf stylua ruff shellcheck sqlfluff cmake
 brew install --cask font-jetbrains-mono-nerd-font
 ```
 
@@ -77,19 +78,26 @@ Back up any existing config, then clone:
 
 ```sh
 git clone https://github.com/rdrsss/nvim-cfg ~/.config/nvim
+cd ~/.config/nvim
+make deps
+export PATH="/opt/homebrew/opt/llvm/bin:$PATH"
+make provision
+make health
 ```
 
-Open Neovim and lazy.nvim will bootstrap itself and install all plugins automatically.
+`make provision` runs in the installed config directory, including a symlinked checkout. It waits for plugin installation, Treesitter parsers, Mason language servers and debug adapters. Repeating it skips installed packages. A fresh install checks out the lazy.nvim revision in `lazy-lock.json`. The lockfile covers Neovim plugins. Mason and Homebrew use their current package versions.
+
+You can also start Neovim interactively to bootstrap plugins, parsers and language servers. Run `:checkhealth config` for a combined report on executables, Mason packages, parsers and plugin revisions.
 
 Parser and LSP installation may take a moment on the first launch. Use `:checkhealth nvim-treesitter`, `:checkhealth mason`, `:Mason`, and `:ConformInfo` to inspect setup problems.
 
 ### Debug adapters
 
-Run `:MasonInstall delve debugpy js-debug-adapter` once on a new machine. Native debugging uses the LLDB adapter supplied by Xcode or the Command Line Tools. Check it with `xcrun --find lldb-dap`. For the locked nvim-dap version use Neovim 0.12.7 or newer.
+If you skipped `make provision`, run `:MasonInstall delve debugpy js-debug-adapter` once. Native debugging uses the LLDB adapter supplied by Xcode or the Command Line Tools. Check it with `xcrun --find lldb-dap`. For the locked nvim-dap version use Neovim 0.12.7 or newer.
 
 ## Testing
 
-Run `make test-all` to check the configuration, plugins and installed language tools. See the [test guide](tests/README.md) for individual suites and prerequisites.
+Run `make test-all` to check the configuration, plugins and installed language tools. Use `make test-clean` for a fresh install and `make test-updates` to try newer plugins without changing your checkout. Both download dependencies and run the suite in temporary directories. Use `make profile` to measure local startup. See the [test guide](tests/README.md) for CI behavior, isolation and prerequisites.
 
 ## Editing behavior
 

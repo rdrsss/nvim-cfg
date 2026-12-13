@@ -1,4 +1,4 @@
-for _, pattern in ipairs({ "init.lua", "lua/**/*.lua", "colors/*.lua", "tests/*.lua" }) do
+for _, pattern in ipairs({ "init.lua", "lua/**/*.lua", "colors/*.lua", "tests/*.lua", "scripts/*.lua" }) do
   for _, file in ipairs(vim.fn.glob(pattern, false, true)) do
     assert(loadfile(file))
   end

@@ -52,10 +52,19 @@ return function(T)
   end)
   T.test("review uses merge-base for tree and current and future buffers", function()
     assert(vim.fn.maparg(" hv", "n", false, true).desc, "missing review toggle")
+    local gs = require("gitsigns")
+    local change_base = gs.change_base
+    local early_refresh = false
+    gs.change_base = function(...)
+      early_refresh = require("gitsigns.config").config.linehl
+      return change_base(...)
+    end
     vim.api.nvim_feedkeys(" hv", "mx", false)
+    gs.change_base = change_base
+    assert(not early_refresh, "highlight refresh started before base change")
     assert(
       vim.wait(4000, function()
-        return changed(buf) == 1
+        return changed(buf) == 1 and require("gitsigns.config").config.linehl
       end),
       "no branch diff"
     )
@@ -95,7 +104,7 @@ return function(T)
     vim.api.nvim_set_current_buf(buf)
     assert(
       vim.wait(4000, function()
-        return changed(buf) == 0
+        return changed(buf) == 0 and not require("gitsigns.config").config.linehl
       end),
       "hidden buffer index not restored"
     )

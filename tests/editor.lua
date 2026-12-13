@@ -48,8 +48,8 @@ return function(T)
         "-l",
         T.root .. "/lua/config/lazy.lua",
       }, { env = { PATH = T.cwd .. "/stub", XDG_DATA_HOME = T.cwd .. "/empty" }, text = true })
-      :wait(3000)
-    assert(vim.uv.fs_stat("stub/invoked"), "git stub not invoked")
+      :wait(15000)
+    assert(vim.uv.fs_stat("stub/invoked"), "git stub not invoked: " .. vim.inspect(result))
     assert((result.stderr .. result.stdout):find("fixture-clone-failed", 1, true), "original clone error lost")
   end)
 

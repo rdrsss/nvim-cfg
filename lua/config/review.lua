@@ -6,17 +6,37 @@ function M.includes(buf)
   return active and status and status.root == active.root
 end
 
-local function compare(buf, base)
+local function compare(buf, base, done)
   vim.api.nvim_buf_call(buf, function()
     require("gitsigns").change_base(base, false, function(err)
       if err then
         vim.notify(tostring(err), vim.log.levels.ERROR)
       end
+      if done then
+        done()
+      end
     end)
   end)
 end
 
-function M.attach(buf)
+-- Changing highlights invalidates all Gitsigns buffers. Wait until every
+-- revision has changed so a refresh cannot cache text from the old base.
+local function compare_all(bases, done)
+  local pending = vim.tbl_count(bases)
+  if pending == 0 then
+    return done()
+  end
+  for buf, base in pairs(bases) do
+    compare(buf, base or nil, function()
+      pending = pending - 1
+      if pending == 0 then
+        vim.schedule(done)
+      end
+    end)
+  end
+end
+
+function M.attach(buf, bases)
   if not vim.api.nvim_buf_is_loaded(buf) or not M.includes(buf) or vim.bo[buf].buftype ~= "" then
     return
   end
@@ -24,22 +44,31 @@ function M.attach(buf)
   local entry = require("gitsigns.cache").cache[buf]
   if entry then
     active.previous[buf] = entry.file_mode and "FILE" or entry.git_obj.revision or false
-    compare(buf, active.base)
+    if bases then
+      bases[buf] = active.base
+    else
+      compare(buf, active.base)
+    end
   end
 end
 
 local function stop()
   local review = active
   active = nil
+  local bases = {}
   for buf, base in pairs(review.previous) do
     local status = vim.api.nvim_buf_is_loaded(buf) and vim.b[buf].gitsigns_status_dict
     if status and status.root == review.root then
-      compare(buf, base or nil)
+      bases[buf] = base
     end
   end
   local gs = require("gitsigns")
-  gs.toggle_linehl(review.linehl)
-  gs.toggle_word_diff(review.word_diff)
+  compare_all(bases, function()
+    if not active then
+      gs.toggle_linehl(review.linehl)
+      gs.toggle_word_diff(review.word_diff)
+    end
+  end)
   local tree = review.tree
   tree.git_base_by_worktree[review.root] = review.tree_base
   tree.dirty = true
@@ -106,10 +135,15 @@ function M.toggle(target)
     linehl = config.linehl,
     word_diff = config.word_diff,
   }
-  require("gitsigns").toggle_linehl(true)
+  local review, bases = active, {}
   for _, buf in ipairs(vim.api.nvim_list_bufs()) do
-    M.attach(buf)
+    M.attach(buf, bases)
   end
+  compare_all(bases, function()
+    if active == review then
+      require("gitsigns").toggle_linehl(true)
+    end
+  end)
   vim.notify("Reviewing against " .. target .. " (" .. base:sub(1, 8) .. ")")
 end
 

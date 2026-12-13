@@ -3,7 +3,8 @@ return {
   build = ":TSUpdate",
   lazy = false,
   config = function()
-    require("nvim-treesitter").install({
+    local tools = require("config.tools")
+    tools.parsers = {
       "lua",
       "vim",
       "vimdoc",
@@ -30,7 +31,9 @@ return {
       "graphql",
       "zig",
       "proto",
-    })
+    }
+
+    tools.install_task = require("nvim-treesitter").install(tools.parsers)
 
     vim.api.nvim_create_autocmd("FileType", {
       group = vim.api.nvim_create_augroup("config_treesitter", { clear = true }),

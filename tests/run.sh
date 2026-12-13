@@ -29,6 +29,16 @@ for suite do
   mkdir "$tmp/$suite"
   (cd "$tmp/$suite" || exit 1
    if [ "$suite" = sql ]; then export HOME="$tmp/sql"; fi
+   if [ "$suite" = profile ]; then
+     for run in 1 2 3 4 5; do
+       PROFILE_RUN=$run nvim --headless -i NONE -u "$TEST_ROOT/tests/init.lua" --startuptime "$tmp/time" \
+         "+lua dofile(vim.env.TEST_ROOT .. '/tests/profile.lua')" '+cquit 2' || exit 1
+     done
+     awk '/NVIM STARTED/ {print $1}' "$tmp/time" | sort -n > "$tmp/runs"
+     test "$(wc -l < "$tmp/runs")" -eq 5 || exit 1
+     echo "Median headless startup (5 runs): $(sed -n '3p' "$tmp/runs") ms"
+     exit
+   fi
    TEST_SUITE=$suite nvim --headless -i NONE -u "$TEST_ROOT/tests/init.lua" \
     '+lua dofile(vim.env.TEST_ROOT .. "/tests/run.lua")' '+cquit 2') || status=1
 done

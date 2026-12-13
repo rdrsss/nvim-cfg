@@ -4,13 +4,27 @@ Run `make test-all` from the repository root to run every group even if one fail
 
 | Command | Scope |
 | --- | --- |
-| `make check` | Parse the Lua files, validate lockfile entries and run StyLua in check mode |
+| `make check` | Parse the Lua files, validate lockfile entries and run StyLua, ShellCheck and actionlint |
 | `make test` | Start the editor, check installed plugin revisions, exercise mappings, snippets, tab focus, highlighting, Git hunks and themes |
 | `make test-integration` | Run external formatters, SQLFluff and language servers against temporary projects, then exercise editing, branch review, project workflows, panels and debugging |
 | `make audit` | Check review preferences, API usage, reloading, recovery and documentation |
-| `sh tests/run.sh sql` | Run one group. Valid names are `editor`, `format`, `sql`, `servers`, `editing`, `review`, `workflows`, `tools`, `debug` and `audit` |
+| `make health` | Run the reliability group, including the same checks as `:checkhealth config` |
+| `make profile` | Measure five headless starts and show the slowest plugin loads |
+| `make test-clean` | Bootstrap an empty Neovim installation, verify the original lockfile, run the suite and profile |
+| `make test-updates` | Try plugin updates in a disposable installation and test the resulting lockfile |
+| `sh tests/run.sh sql` | Run one group. Valid names are `editor`, `format`, `sql`, `servers`, `editing`, `review`, `workflows`, `tools`, `debug`, `audit` and `reliability` |
 
 Use the [normal installation](../README.md#installation) first. The runner uses Neovim, Git, the existing plugin checkouts, compiled parsers and Mason tools. Integration checks also require the system tools listed in the README. Missing tools fail their checks. No additional test framework is required.
+
+## Continuous integration and updates
+
+The [Neovim workflow](../.github/workflows/neovim.yml) runs `make deps` and `make test-clean` on macOS for pushes and pull requests. Every Monday at 09:17 UTC it runs the update check. Manual runs can select either mode. The workflow has read-only repository access.
+
+Both network targets copy the config, lockfile and tests into temporary XDG directories. Start with `make deps` and the [LLVM PATH setup](../README.md#system-dependencies). System tools, HOME and language package caches are shared. Plugins and tool installers run with your user permissions, so only run these targets on code you trust.
+
+The update check first verifies a locked install, runs lazy.nvim's update in the copy, prints the lockfile diff, then rebuilds parsers and tests the candidate versions. It deletes the temporary copy on exit. To adopt a passing update, apply the selected revisions locally and run `make test-all` again before committing. Upstream branches may have moved since the check.
+
+`make profile` uses the same isolated startup as the local tests. It reports the median of five headless starts and inclusive lazy.nvim timings from the fifth run. These include dependencies and can overlap. Compare runs on the same machine. Use `:Lazy profile` for interactive startup.
 
 ## Isolation
 
@@ -30,7 +44,7 @@ The tools group exercises Trouble with synthetic diagnostics. The review group a
 - SQL tests use a PostgreSQL dialect and an extra space in `select  1;`. They check the SQLFluff diagnostic code LT01, the saved file and diagnostic refresh separately. The SQL group uses a temporary home directory to avoid a personal default dialect.
 - The slow formatter is a controlled 650 ms fixture. Its failure exposes the 500 ms budget even when real formatters happen to run quickly.
 - Activation, lazy loading, mapping choices and swap recovery reflect review recommendations. Revisit those expectations if you choose a different policy. Documentation checks look for specific stale wording and need review when the tables change.
-- Coverage follows the review findings. The suite does not measure line coverage, test fresh network installs, exercise authenticated GitHub actions or check terminal rendering visually.
+- Coverage follows the review findings. The local suite skips fresh network installs. Coverage excludes authenticated GitHub operations and visual terminal rendering. Test counts describe expectations, not line coverage.
 
 ## Before fixes
 

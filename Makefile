@@ -5,14 +5,39 @@ test:
 
 check:
 	nvim --headless -u NONE -i NONE -l tests/check.lua
-	stylua --check init.lua lua colors tests
+	stylua --check init.lua lua colors tests scripts
+	shellcheck tests/*.sh
+	actionlint .github/workflows/neovim.yml
 
 test-integration:
 	sh tests/run.sh format sql servers editing review workflows tools debug
 
 test-all:
-	$(MAKE) -k check test test-integration audit
+	$(MAKE) -k check test test-integration audit health
 
 .PHONY: audit
 audit:
 	sh tests/run.sh audit
+
+.PHONY: deps provision health profile test-clean test-updates
+deps: export PATH := /opt/homebrew/opt/llvm/bin:$(PATH)
+
+deps:
+	@command -v nvim >/dev/null || brew install neovim
+	nvim -l scripts/deps.lua
+
+provision:
+	@test "$$(pwd -P)" = "$$(echo 'io.write(vim.uv.fs_realpath(vim.fn.stdpath("config")) or "")' | nvim --headless -u NONE -i NONE -l /dev/stdin)" || { echo "Run from the installed Neovim config"; exit 1; }
+	nvim --headless -i NONE '+luafile scripts/provision.lua' '+cquit 2'
+
+health:
+	sh tests/run.sh reliability
+
+profile:
+	sh tests/run.sh profile
+
+test-clean:
+	sh tests/clean.sh locked
+
+test-updates:
+	sh tests/clean.sh updates

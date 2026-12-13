@@ -1,0 +1,34 @@
+name: Neovim
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      updates:
+        description: Test upstream plugin updates in a disposable config
+        type: boolean
+        default: false
+  schedule:
+    - cron: '17 9 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install missing tools
+        run: |
+          echo "/opt/homebrew/opt/llvm/bin" >> "$GITHUB_PATH"
+          make deps
+      - name: Check locked installation
+        if: github.event_name != 'schedule' && !inputs.updates
+        run: make test-clean
+      - name: Test upstream plugin updates
+        if: github.event_name == 'schedule' || inputs.updates
+        run: make test-updates
