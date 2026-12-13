@@ -18,6 +18,7 @@ return {
       "gosum",
       "javascript",
       "typescript",
+      "tsx",
       "html",
       "css",
       "c",
@@ -30,9 +31,11 @@ return {
     })
 
     vim.api.nvim_create_autocmd("FileType", {
+      group = vim.api.nvim_create_augroup("config_treesitter", { clear = true }),
       callback = function(args)
-        if not pcall(vim.treesitter.start, args.buf) then
-          return
+        local lang = vim.treesitter.language.get_lang(vim.bo[args.buf].filetype)
+        if lang and vim.treesitter.language.add(lang) then
+          vim.treesitter.start(args.buf, lang)
         end
       end,
     })

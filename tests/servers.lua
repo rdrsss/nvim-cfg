@@ -1,0 +1,126 @@
+return function(T)
+  local function version(tool, args)
+    T.need(tool)
+    local result = vim.system({ tool, args }, { text = true }):wait(3000)
+    assert(result.code == 0, result.stderr)
+    return assert(result.stdout:match("(%d+%.%d+)%."), result.stdout)
+  end
+  local zls = vim.lsp.config.zls.cmd[1]
+  T.test("Zig and ZLS major.minor versions match", function()
+    T.eq(version("zig", "version"), version(zls, "--version"))
+  end)
+
+  -- Keep discovery inside the fixture and use a real symlinked compilation database.
+  T.need("git")
+  assert(vim.system({ "git", "init", "-q" }):wait().code == 0)
+  -- Keep sqls away from any personal database connections.
+  T.file("sqls.yml", { "connections:", "  - driver: sqlite3", "    dataSourceName: ':memory:'" })
+  vim.lsp.config("sqls", { cmd = { "sqls", "--config", T.cwd .. "/sqls.yml" } })
+  T.file("go.mod", { "module example.local/test" })
+  T.file("tsconfig.json", { "{}" })
+  T.file("build/compile_commands.json", { "[]" })
+  assert(vim.uv.fs_symlink("build/compile_commands.json", "compile_commands.json"))
+  local cases = {
+    { "cpp", "clangd", "/opt/homebrew/opt/llvm/bin/clangd" },
+    { "go", "gopls", "gopls" },
+    { "lua", "lua_ls", "lua-language-server" },
+    { "py", "pyright", "pyright-langserver" },
+    { "ts", "ts_ls", "typescript-language-server", "const x={a:1};", "const x = { a: 1 };" },
+    { "zig", "zls", zls },
+    {
+      "proto",
+      "buf_ls",
+      "buf",
+      'syntax="proto3";\nmessage Foo{string name=1;}',
+      'syntax = "proto3";\n\nmessage Foo {\n  string name = 1;\n}',
+    },
+    { "rs", "rust_analyzer", "rust-analyzer" },
+    { "graphql", "graphql", "graphql-lsp" },
+    { "sql", "sqls", "sqls" },
+  }
+  local clang_command
+  local start = vim.lsp.rpc.start
+  vim.lsp.rpc.start = function(command, ...)
+    if vim.fs.basename(command[1]) == "clangd" then
+      clang_command = command
+    end
+    return start(command, ...)
+  end
+  local buffers = {}
+  for _, case in ipairs(cases) do
+    local ext, name, tool, input = unpack(case)
+    if vim.fn.executable(tool) == 1 then
+      T.open("test." .. ext, vim.split(input or "", "\n"))
+      buffers[name] = vim.api.nvim_get_current_buf()
+    end
+  end
+  local clients = {}
+  for _, case in ipairs(cases) do
+    local ext, name, tool, _, output = unpack(case)
+    T.test("one initialized " .. name .. " client", function()
+      T.need(tool)
+      local filter = { name = name, bufnr = buffers[name] }
+      assert(
+        vim.wait(10000, function()
+          local client = vim.lsp.get_clients(filter)[1]
+          return client and client.initialized
+        end, 50),
+        "client did not initialize"
+      )
+      local active = vim.lsp.get_clients(filter)
+      T.eq(1, #active)
+      clients[name] = active[1]
+    end)
+    if output then
+      T.test("LSP fallback formats ." .. ext, function()
+        assert(clients[name], "missing client")
+        vim.api.nvim_set_current_buf(buffers[name])
+        -- Initialization can finish while the server is still indexing the project.
+        local params = vim.lsp.util.make_formatting_params({})
+        local reply, err = clients[name]:request_sync("textDocument/formatting", params, 8000, buffers[name])
+        assert(reply and not reply.err, vim.inspect(err or reply))
+        vim.cmd("silent write")
+        T.eq(output, table.concat(vim.fn.readfile("test." .. ext), "\n"))
+      end)
+    end
+  end
+  vim.lsp.rpc.start = start
+  T.test("clangd uses Homebrew LLVM and resolved compilation database", function()
+    assert(clients.clangd and clang_command, "missing clangd launch")
+    T.eq(cases[1][3], clang_command[1])
+    local expected = "--compile-commands-dir=" .. vim.uv.fs_realpath("build")
+    assert(vim.tbl_contains(clang_command, expected), vim.inspect(clang_command))
+  end)
+  T.test("LSP mappings are buffer-local and described", function()
+    vim.api.nvim_set_current_buf(buffers.lua_ls)
+    for _, key in ipairs({ "gd", "gy", "gi", "K", " ca", " rn", " d", " th" }) do
+      local map = vim.fn.maparg(key, "n", false, true)
+      assert(map.desc and map.buffer == 1, key)
+    end
+  end)
+  T.test("references mapping does not overlap built-in gr mappings", function()
+    vim.api.nvim_set_current_buf(buffers.lua_ls)
+    local gr = vim.fn.maparg("gr", "n", false, true)
+    assert(not (gr.callback or gr.rhs) or vim.fn.maparg("grr", "n", false, true).lhs == nil, "gr shadows the gr prefix")
+  end)
+  T.test("hint toggle is local to supported buffers", function()
+    local buf = buffers.lua_ls
+    vim.api.nvim_set_current_buf(buf)
+    local function enabled(b)
+      return vim.lsp.inlay_hint.is_enabled({ bufnr = b })
+    end
+    T.eq(false, enabled(buf))
+    vim.api.nvim_feedkeys(" th", "mx", false)
+    T.eq(true, enabled(buf))
+    T.eq(false, enabled(buffers.gopls))
+    vim.api.nvim_feedkeys(" th", "mx", false)
+    T.eq(false, enabled(buf))
+  end)
+  T.test("unsupported inlay hints do not offer a toggle", function()
+    local buf = buffers.pyright
+    vim.api.nvim_set_current_buf(buf)
+    if not clients.pyright:supports_method("textDocument/inlayHint", buf) then
+      assert(not vim.fn.maparg(" th", "n", false, true).lhs, "Pyright offers an unsupported toggle")
+    end
+  end)
+end

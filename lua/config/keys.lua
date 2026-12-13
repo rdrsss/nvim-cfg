@@ -19,5 +19,5 @@ map("n", "<C-d>", "<C-d>zz", { desc = "Half page down (centered)" })
 map("n", "<C-u>", "<C-u>zz", { desc = "Half page up (centered)" })
 
 -- Move lines in visual mode
-map("v", "J", ":m '>+1<cr>gv=gv", { desc = "Move line down" })
-map("v", "K", ":m '<-2<cr>gv=gv", { desc = "Move line up" })
+map("x", "J", ":m '>+1<cr>gv=gv", { desc = "Move line down" })
+map("x", "K", ":m '<-2<cr>gv=gv", { desc = "Move line up" })

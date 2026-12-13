@@ -11,20 +11,17 @@ return {
   {
     "rose-pine/neovim",
     name = "rose-pine",
-    lazy = false,
-    priority = 1000,
+    lazy = true,
     opts = {},
   },
   {
     "catppuccin/nvim",
     name = "catppuccin",
-    lazy = false,
-    priority = 1000,
+    lazy = true,
     opts = {},
   },
   {
     "sainnhe/gruvbox-material",
-    lazy = false,
-    priority = 1000,
+    event = "ColorSchemePre gruvbox-material-*",
   },
 }

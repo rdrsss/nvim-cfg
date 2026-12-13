@@ -1,0 +1,41 @@
+# Testing the Neovim configuration
+
+Run `make test-all` from the repository root to run every group even if one fails. Each target returns a nonzero status on failure. The pre-fix results at the end of this guide give a historical comparison.
+
+| Command | Scope |
+| --- | --- |
+| `make check` | Parse the Lua files, validate lockfile entries and run StyLua in check mode |
+| `make test` | Start the editor, check installed plugin revisions, exercise mappings, snippets, tab focus, highlighting, Git hunks and themes |
+| `make test-integration` | Run external formatters, SQLFluff and language servers against temporary projects |
+| `make audit` | Check review preferences, API usage, reloading, recovery and documentation |
+| `sh tests/run.sh sql` | Run one group. Valid names are `editor`, `format`, `sql`, `servers` and `audit` |
+
+Use the [normal installation](../README.md#installation) first. The runner uses Neovim, Git, the existing plugin checkouts, compiled parsers and Mason tools. Integration checks also require the system tools listed in the README. Missing tools fail their checks. No additional test framework is required.
+
+## Isolation
+
+Each group starts a fresh headless Neovim process in a temporary working directory. The runner copies the working tree configuration, redirects Neovim state and cache, disables ShaDa, and links to installed dependencies. It suppresses lazy.nvim installs and updates, Mason registry refresh, and parser downloads. The parser test checks both the requested installation list and actual parsing. The bootstrap test runs a separate process with a failing Git stub.
+
+The server group starts real clients in a temporary Git repository. It checks initialization, mappings, clangd launch arguments and TypeScript and Protobuf formatting after the servers are ready. The sqls fixture uses in-memory SQLite. No external database or GitHub account is required. Other groups disable the configured language servers to keep LSP fallback from masking formatter failures.
+
+## Reading results
+
+- `FAIL` identifies a failed expectation. `ERROR` indicates a group could not finish. The runner continues with the remaining groups.
+- SQL tests use a PostgreSQL dialect and an extra space in `select  1;`. They check the SQLFluff diagnostic code LT01, the saved file and diagnostic refresh separately. The SQL group uses a temporary home directory to avoid a personal default dialect.
+- The slow formatter is a controlled 650 ms fixture. Its failure exposes the 500 ms budget even when real formatters happen to run quickly.
+- Activation, lazy loading, mapping choices and swap recovery reflect review recommendations. Revisit those expectations if you choose a different policy. Documentation checks look for specific stale wording and need review when the tables change.
+- Coverage follows the review findings. The suite does not measure line coverage, test fresh network installs, exercise authenticated GitHub actions or check terminal rendering visually.
+
+## Before fixes
+
+Baseline on Neovim 0.13.0 with all 29 installed plugin revisions matching the working lockfile. Counts describe individual expectations. Some findings have several tests.
+
+| Group | Passed | Failed | Failures |
+| --- | ---: | ---: | --- |
+| Editor | 51 | 12 | Git error reporting, two lazy commands, format prefix, Mason activation, tab focus, eager lint and themes, two snippet keys, TSX install and highlighting |
+| Format | 8 | 1 | Controlled slow save |
+| SQL | 9 | 5 | Read and save diagnostics from outside the project or with nested config, silent missing dialect |
+| Servers | 15 | 3 | Zig 0.17.1 with ZLS 0.16.0, references prefix, unsupported hint toggle |
+| Audit | 0 | 11 | Swap recovery, hidden parser errors, legacy Conform options, duplicate hint declarations, three reload checks and four documentation checks |
+
+The separate syntax and lockfile check passed. StyLua flagged the existing mapping layout in `lua/plugins/render-markdown.lua`. Real formatter timings may vary, particularly during cold starts.

@@ -7,7 +7,12 @@ return {
     "nvim-tree/nvim-web-devicons",
   },
   keys = {
-    { "<leader>mt", "<cmd>RenderMarkdown buf_toggle<cr>", ft = "markdown", desc = "Toggle in-buffer markdown rendering" },
+    {
+      "<leader>mt",
+      "<cmd>RenderMarkdown buf_toggle<cr>",
+      ft = "markdown",
+      desc = "Toggle in-buffer markdown rendering",
+    },
   },
   opts = {
     code = {

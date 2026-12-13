@@ -12,7 +12,11 @@ autocmd("TextYankPost", {
 -- Resize splits on window resize
 autocmd("VimResized", {
   group = augroup("resize_splits", { clear = true }),
-  command = "tabdo wincmd =",
+  callback = function()
+    local win = vim.api.nvim_get_current_win()
+    vim.cmd("tabdo wincmd =")
+    vim.api.nvim_set_current_win(win)
+  end,
 })
 
 -- Go to last cursor position on file open

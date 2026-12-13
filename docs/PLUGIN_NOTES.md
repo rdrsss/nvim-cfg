@@ -194,9 +194,6 @@ return {
 ### `mfussenegger/nvim-dap` — debugger
 Debug Adapter Protocol client. Needs per-language adapter setup (`nvim-dap-go`, `codelldb` for Rust/C++, `debugpy` for Python). Significant config investment; only worth it if you actually use debuggers regularly. The "easy mode" plugin pair is `rcarriga/nvim-dap-ui` + `theHamsta/nvim-dap-virtual-text`.
 
-### `MeanderingProgrammer/render-markdown.nvim` — pretty markdown rendering
-Renders headings, code fences, checkboxes, callouts inline in the buffer. Worth it if you spend significant time in markdown.
-
 ### `folke/noice.nvim` — cmdline / messages / popups overhaul
 Replaces the bottom-of-screen cmdline with a floating prompt, routes `:messages` and notifications through a nicer UI. Some people love it; some hit weird edge cases with plugins that print to the cmdline. Try cautiously.
 

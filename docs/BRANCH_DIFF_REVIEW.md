@@ -6,7 +6,7 @@ own in-progress work. This doc records the workflow I want, the solution achieva
 today by composing plugins already in this config, the existing single-plugin options,
 and what writing a dedicated plugin would look like.
 
-Last reviewed: 2026-06-01 (Neovim 0.11 baseline).
+This design targets the configuration’s Neovim 0.12+ baseline. The branch review toggle remains a proposal.
 
 ---
 

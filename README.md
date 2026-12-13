@@ -11,7 +11,11 @@ This is my personal setup for **Apple Silicon macOS with Homebrew**. Other platf
 
 ### System dependencies
 
-**LSP servers are installed automatically via Mason** (lua_ls, gopls, rust_analyzer, pyright, sqls, graphql, zls, ts_ls). Two servers run off system binaries instead: **clangd**, which the config points at the Homebrew LLVM binary (`/opt/homebrew/opt/llvm/bin/clangd`) to stay version-matched with the local compiler and avoid C++20 module PCM compatibility issues; and **buf_ls** (Protobuf), which uses the Homebrew `buf` binary because Mason's `buf-language-server` package is archived.
+Mason installs lua_ls, gopls, rust_analyzer, pyright, sqls, graphql, zls and ts_ls. The explicit list in `lua/plugins/lsp.lua` controls which servers Neovim enables.
+
+- **Zig** uses `/opt/homebrew/bin/zls` when available, with Mason as a fallback. Keep ZLS and Zig on the same major and minor version.
+- **C/C++** uses Homebrew LLVM's `/opt/homebrew/opt/llvm/bin/clangd` to match the local compiler and avoid C++20 module PCM compatibility issues.
+- **Protobuf** uses Homebrew's `buf` for buf_ls because Mason's `buf-language-server` package is archived.
 
 Everything else — formatters, language runtimes invoked by those formatters, and the search tools Telescope shells out to — must be installed on the system:
 
@@ -27,6 +31,7 @@ Everything else — formatters, language runtimes invoked by those formatters, a
 | `llvm` | Provides `clangd` and `clang-format` for C/C++ |
 | `go` | Provides `gofmt`, and the Go toolchain used by gopls |
 | `rust` | Provides `rustfmt` and the Rust toolchain used by rust_analyzer |
+| `zls` | Preferred language server for Homebrew Zig |
 | `zig` | Provides `zig fmt` (invoked by conform's `zigfmt`) and the compiler used by zls |
 | `buf` | Provides `buf_ls`, the Protobuf language server (Mason's package is archived) |
 | `stylua` | Lua formatter |
@@ -37,7 +42,7 @@ Everything else — formatters, language runtimes invoked by those formatters, a
 Install everything with Homebrew in one shot:
 
 ```sh
-brew install neovim git node tree-sitter-cli gh ripgrep fd llvm go rust zig buf stylua ruff sqlfluff
+brew install neovim git node tree-sitter-cli gh ripgrep fd llvm go rust zig zls buf stylua ruff sqlfluff
 brew install --cask font-jetbrains-mono-nerd-font
 ```
 
@@ -59,10 +64,9 @@ After installing the Nerd Font, set it as your terminal's font.
 
 ### Markdown dependencies
 
-Markdown needs nothing beyond the tools above: render-markdown.nvim uses the treesitter `markdown`, `markdown_inline`, `html` and `yaml` parsers and `nvim-web-devicons` (both already installed), and mdkite.nvim ships its own pure-Lua server (kitehost.nvim, installed by lazy.nvim, no Node needed). Two things to know:
+For Markdown, render-markdown.nvim uses the treesitter `markdown`, `markdown_inline`, `html` and `yaml` parsers and `nvim-web-devicons`. This config installs them all.
 
-- **mdkite needs a browser and internet access.** The preview page loads markdown-it, Mermaid, KaTeX, highlight.js and morphdom from a CDN.
-- **Optional:** LaTeX rendering in the buffer needs the treesitter `latex` parser plus `libtexprintf` or `pylatexenc`, which are not installed by this config. For faster Mermaid diagrams in the browser, `cargo install mermaid-rs-renderer` and set `mermaid_renderer = "rust"` in `lua/plugins/mdkite.lua`.
+Optional LaTeX rendering requires the treesitter `latex` parser and either `libtexprintf` or `pylatexenc`. Install these separately.
 
 ## Installation
 
@@ -76,11 +80,26 @@ Open Neovim and lazy.nvim will bootstrap itself and install all plugins automati
 
 Parser and LSP installation may take a moment on the first launch. Use `:checkhealth nvim-treesitter`, `:checkhealth mason`, `:Mason`, and `:ConformInfo` to inspect setup problems.
 
+## Testing
+
+Run `make test-all` to check the configuration, plugins and installed language tools. See the [test guide](tests/README.md) for individual suites and prerequisites.
+
 ## Editing behavior
 
-Supported buffers format automatically before saving, with a 500 ms timeout. `<leader>f` formats manually and asynchronously. Both use an attached LSP's formatter when no configured external formatter is available; JS/TS can therefore format through ts_ls even without a dedicated formatter entry.
+Supported buffers format before saving with a one-second timeout, extended to three seconds for SQL. `<leader>cf` formats manually and asynchronously. Both use an attached LSP formatter when no configured external formatter is available. This covers JavaScript and TypeScript through ts_ls and Protobuf through buf_ls.
 
-Inlay hints start disabled. Toggle them per buffer with `<leader>th` when the attached server supports them.
+SQLFluff uses the SQL file's directory and filename for both formatting and linting. Put a `.sqlfluff` file in the project root or a subdirectory such as `db/`. For PostgreSQL, the minimal file is
+
+```ini
+[sqlfluff]
+dialect = postgres
+```
+
+Choose the dialect for your database. Missing dialect errors appear as diagnostics. The sqls language server needs separate connection settings for database-backed features.
+
+Inlay hints start disabled. Toggle them per buffer with `<leader>th` when the attached server supports them. The language table lists explicit hint settings. Other servers, including lua_ls and rust_analyzer, can supply hints using their defaults.
+
+Persistent undo and swap recovery are enabled. After a crash, use `:recover` to inspect unsaved changes.
 
 Project-local config is enabled with `exrc`: Neovim can load `.nvim.lua`, `.nvimrc`, or `.exrc` from the current directory and its parents after a trust prompt. Use `:trust` to manage approval; trusted Lua config can execute code.
 
@@ -105,7 +124,6 @@ lua/
     lint.lua              -- SQL linting via sqlfluff
     lsp.lua               -- LSP via Mason + vim.lsp.config (lua_ls, gopls, clangd, rust_analyzer, pyright, sqls, graphql, zls, ts_ls, buf_ls) + inlay hints
     lualine.lua           -- Status line
-    mdkite.lua            -- Live markdown preview in the browser (:MdKite)
     neo-tree.lua          -- File explorer
     octo.lua              -- GitHub issues & PRs (:Octo)
     render-markdown.lua   -- In-buffer markdown rendering (:RenderMarkdown)
@@ -148,7 +166,7 @@ Leader key is `<Space>`.
 | Key | Action |
 |-----|--------|
 | `<leader>e` | Toggle Neo-tree file explorer |
-| `<leader>f` | Format buffer |
+| `<leader>cf` | Format buffer |
 
 ### Telescope
 
@@ -171,7 +189,7 @@ Leader key is `<Space>`.
 | `gd` | Go to definition |
 | `gy` | Go to type definition |
 | `gi` | Go to implementation |
-| `gr` | References |
+| `grr` | References (Neovim default) |
 | `K` | Hover documentation |
 | `<leader>ca` | Code action |
 | `<leader>rn` | Rename symbol |
@@ -198,14 +216,12 @@ Leader key is `<Space>`.
 | `<leader>gr` | Start PR review |
 | `<leader>gS` | Search issues/PRs |
 
-### Markdown (mdkite.nvim, render-markdown.nvim)
+### Markdown (render-markdown.nvim)
 
-`<leader>mt` renders markdown in the buffer (headings, code blocks with language icons, tables, checkboxes, callouts). `<leader>mp` opens a live preview in the browser with Mermaid, math and scroll sync.
+`<leader>mt` renders markdown in the buffer (headings, code blocks with language icons, tables, checkboxes, callouts).
 
 | Key | Action |
 |-----|--------|
-| `<leader>mp` | Toggle browser preview (markdown buffers) |
-| `<leader>mr` | Refresh preview (markdown buffers) |
 | `<leader>mt` | Toggle in-buffer rendering (markdown buffers) |
 
 ### Completion (insert mode)
@@ -218,7 +234,7 @@ Leader key is `<Space>`.
 
 ## Language Support
 
-| Language | LSP | Formatter | Treesitter | Inlay Hints |
+| Language | LSP | Formatter | Treesitter | Configured Inlay Hints |
 |----------|-----|-----------|------------|-------------|
 | C/C++ | clangd (Homebrew LLVM) | clang-format | yes | yes |
 | Go | gopls | gofmt | yes | yes |
@@ -228,9 +244,9 @@ Leader key is `<Space>`.
 | Python | pyright | ruff | yes | -- |
 | Zig | zls | zigfmt (`zig fmt`) | yes | -- |
 | GraphQL | graphql | -- | yes | -- |
-| JS/TS | ts_ls | -- | yes | yes |
-| Protobuf | buf_ls (system `buf`) | -- | yes | -- |
+| JS/TS (including JSX/TSX) | ts_ls | ts_ls (fallback) | yes | yes |
+| Protobuf | buf_ls (system `buf`) | buf_ls (fallback) | yes | -- |
 | HTML/CSS | -- | -- | yes | -- |
 | Bash | -- | -- | yes | -- |
 | JSON/YAML | -- | -- | yes | -- |
-| Markdown | -- | -- | yes (+ render-markdown, mdkite preview) | -- |
+| Markdown | -- | -- | yes (+ render-markdown) | -- |

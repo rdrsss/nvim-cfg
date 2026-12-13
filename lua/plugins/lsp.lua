@@ -7,6 +7,7 @@ return {
     "williamboman/mason-lspconfig.nvim",
     dependencies = { "williamboman/mason.nvim" },
     opts = {
+      automatic_enable = false,
       ensure_installed = { "lua_ls", "gopls", "rust_analyzer", "sqls", "graphql", "pyright", "zls", "ts_ls" },
     },
   },
@@ -95,30 +96,25 @@ return {
         },
       })
 
+      -- Prefer the ZLS shipped alongside Homebrew Zig over a stale Mason copy.
+      local zls = "/opt/homebrew/bin/zls"
+      if vim.fn.executable(zls) == 1 then
+        vim.lsp.config("zls", { cmd = { zls } })
+      end
+
+      local inlay_hints = {
+        includeInlayParameterNameHints = "all",
+        includeInlayParameterNameHintsWhenArgumentMatchesName = false,
+        includeInlayFunctionParameterTypeHints = true,
+        includeInlayVariableTypeHints = true,
+        includeInlayPropertyDeclarationTypeHints = true,
+        includeInlayFunctionLikeReturnTypeHints = true,
+        includeInlayEnumMemberValueHints = true,
+      }
       vim.lsp.config("ts_ls", {
         settings = {
-          typescript = {
-            inlayHints = {
-              includeInlayParameterNameHints = "all",
-              includeInlayParameterNameHintsWhenArgumentMatchesName = false,
-              includeInlayFunctionParameterTypeHints = true,
-              includeInlayVariableTypeHints = true,
-              includeInlayPropertyDeclarationTypeHints = true,
-              includeInlayFunctionLikeReturnTypeHints = true,
-              includeInlayEnumMemberValueHints = true,
-            },
-          },
-          javascript = {
-            inlayHints = {
-              includeInlayParameterNameHints = "all",
-              includeInlayParameterNameHintsWhenArgumentMatchesName = false,
-              includeInlayFunctionParameterTypeHints = true,
-              includeInlayVariableTypeHints = true,
-              includeInlayPropertyDeclarationTypeHints = true,
-              includeInlayFunctionLikeReturnTypeHints = true,
-              includeInlayEnumMemberValueHints = true,
-            },
-          },
+          typescript = { inlayHints = inlay_hints },
+          javascript = { inlayHints = inlay_hints },
         },
       })
 
@@ -138,6 +134,7 @@ return {
       })
 
       vim.api.nvim_create_autocmd("LspAttach", {
+        group = vim.api.nvim_create_augroup("config_lsp", { clear = true }),
         callback = function(event)
           local map = function(keys, func, desc)
             vim.keymap.set("n", keys, func, { buffer = event.buf, desc = desc })
@@ -146,14 +143,16 @@ return {
           map("gd", vim.lsp.buf.definition, "Go to definition")
           map("gy", vim.lsp.buf.type_definition, "Go to type definition")
           map("gi", vim.lsp.buf.implementation, "Go to implementation")
-          map("gr", vim.lsp.buf.references, "References")
           map("K", vim.lsp.buf.hover, "Hover")
           map("<leader>ca", vim.lsp.buf.code_action, "Code action")
           map("<leader>rn", vim.lsp.buf.rename, "Rename")
           map("<leader>d", vim.diagnostic.open_float, "Diagnostics float")
-          map("<leader>th", function()
-            vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled({ bufnr = event.buf }), { bufnr = event.buf })
-          end, "Toggle inlay hints")
+          local client = vim.lsp.get_client_by_id(event.data.client_id)
+          if client and client:supports_method("textDocument/inlayHint", event.buf) then
+            map("<leader>th", function()
+              vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled({ bufnr = event.buf }), { bufnr = event.buf })
+            end, "Toggle inlay hints")
+          end
         end,
       })
     end,

@@ -4,14 +4,22 @@ return {
   cmd = { "ConformInfo" },
   keys = {
     {
-      "<leader>f",
+      "<leader>cf",
       function()
-        require("conform").format({ async = true, lsp_fallback = true })
+        require("conform").format({ async = true, lsp_format = "fallback" })
       end,
       desc = "Format buffer",
     },
   },
   opts = {
+    formatters = {
+      sqlfluff = {
+        args = { "fix", "--stdin-filename", "$FILENAME", "-" },
+        cwd = function(_, ctx)
+          return ctx.dirname
+        end,
+      },
+    },
     formatters_by_ft = {
       c = { "clang-format" },
       cpp = { "clang-format" },
@@ -22,9 +30,12 @@ return {
       sql = { "sqlfluff" },
       zig = { "zigfmt" },
     },
-    format_on_save = {
-      timeout_ms = 500,
-      lsp_fallback = true,
-    },
+    format_on_save = function(bufnr)
+      local ft = vim.bo[bufnr].filetype
+      return {
+        timeout_ms = ft == "sql" and 3000 or 1000,
+        lsp_format = "fallback",
+      }
+    end,
   },
 }

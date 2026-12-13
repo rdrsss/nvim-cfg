@@ -20,7 +20,6 @@ opt.smartcase = true
 
 -- Undo & swap
 opt.undofile = true
-opt.swapfile = false
 
 -- Splits
 opt.splitbelow = true

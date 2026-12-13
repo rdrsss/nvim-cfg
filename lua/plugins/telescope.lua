@@ -1,5 +1,6 @@
 return {
   "nvim-telescope/telescope.nvim",
+  cmd = "Telescope",
   branch = "master",
   dependencies = {
     "nvim-lua/plenary.nvim",
