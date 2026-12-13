@@ -10,7 +10,7 @@ check:
 	actionlint .github/workflows/neovim.yml
 
 test-integration:
-	sh tests/run.sh format sql servers editing review workflows tools debug
+	sh tests/run.sh format sql servers editing review workflows tools debug navigation large
 
 test-all:
 	$(MAKE) -k check test test-integration audit health

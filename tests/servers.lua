@@ -141,4 +141,13 @@ return function(T)
       assert(not vim.fn.maparg(" th", "n", false, true).lhs, "Pyright offers an unsupported toggle")
     end
   end)
+  T.test("large source files skip language server attachment", function()
+    assert(clients.pyright, "missing Pyright")
+    T.open("large.py", vim.fn["repeat"]({ "# " .. string.rep("x", 1022) }, 2048))
+    local buf = vim.api.nvim_get_current_buf()
+    T.eq("bigfile", vim.bo[buf].filetype)
+    assert(not vim.wait(500, function()
+      return #vim.lsp.get_clients({ bufnr = buf }) > 0
+    end), "LSP attached to large file")
+  end)
 end

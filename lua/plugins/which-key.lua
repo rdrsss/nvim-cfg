@@ -13,6 +13,7 @@ return {
       { "<leader>m", group = "markdown" },
       { "<leader>t", group = "toggles" },
       { "<leader>x", group = "diagnostics" },
+      { "<leader>R", group = "replacement panel" },
       { "<leader>r", group = "rename" },
     },
   },

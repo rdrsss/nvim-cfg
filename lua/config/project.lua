@@ -19,7 +19,7 @@ for _, project in ipairs(projects) do
   table.insert(markers, project[1])
 end
 
-local function root()
+function M.root()
   local file = vim.api.nvim_buf_get_name(0)
   local start = vim.bo.buftype == "" and file ~= "" and file or vim.fn.getcwd()
   return vim.fs.root(start, { markers }) or vim.fn.getcwd()
@@ -65,7 +65,7 @@ function M.stop()
 end
 
 function M.run(action)
-  local dir = root()
+  local dir = M.root()
   local argv = (M.commands[dir] or {})[action]
   for _, project in ipairs(projects) do
     if not argv and project[action] and vim.uv.fs_stat(dir .. "/" .. project[1]) then
@@ -84,7 +84,7 @@ end
 local function session_path()
   local dir = vim.fn.stdpath("state") .. "/sessions"
   vim.fn.mkdir(dir, "p", 448)
-  return dir .. "/" .. vim.fn.sha256(root()) .. ".vim"
+  return dir .. "/" .. vim.fn.sha256(M.root()) .. ".vim"
 end
 
 function M.save()
@@ -96,13 +96,13 @@ function M.save()
   if not ok then
     return vim.notify(tostring(err), vim.log.levels.ERROR)
   end
-  vim.notify("Session saved for " .. root())
+  vim.notify("Session saved for " .. M.root())
 end
 
 function M.restore()
   local path = session_path()
   if vim.fn.filereadable(path) == 0 then
-    return vim.notify("No session saved for " .. root(), vim.log.levels.WARN)
+    return vim.notify("No session saved for " .. M.root(), vim.log.levels.WARN)
   end
   if #vim.fn.getbufinfo({ bufmodified = 1 }) > 0 then
     return vim.notify("Save modified buffers before restoring a session", vim.log.levels.WARN)

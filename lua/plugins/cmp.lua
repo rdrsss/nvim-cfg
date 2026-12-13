@@ -15,7 +15,11 @@ return {
 
     require("luasnip.loaders.from_vscode").lazy_load()
 
+    local enabled = cmp.get_config().enabled
     cmp.setup({
+      enabled = function()
+        return not vim.b.large_file and enabled()
+      end,
       snippet = {
         expand = function(args)
           luasnip.lsp_expand(args.body)

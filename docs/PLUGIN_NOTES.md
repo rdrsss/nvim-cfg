@@ -47,23 +47,6 @@ You already toggle these with `<leader>th`. To enable by default on attach, add 
 
 Ranked roughly by value-for-cost.
 
-### `folke/flash.nvim` — fast motion
-Replaces `f`/`t`/`/` for big jumps. Press `s`, type 2 characters, jump to any visible match by label.
-
-```lua
-return {
-  "folke/flash.nvim",
-  event = "VeryLazy",
-  opts = {},
-  keys = {
-    { "s", function() require("flash").jump() end, mode = { "n", "x", "o" }, desc = "Flash" },
-    { "S", function() require("flash").treesitter() end, mode = { "n", "x", "o" }, desc = "Flash Treesitter" },
-  },
-}
-```
-
-**Cost**: small. **Why install**: faster navigation than `Ctrl-d`/`Ctrl-u` for in-screen jumps. Some people find it indispensable; others bounce off it.
-
 ### `lukas-reineke/indent-blankline.nvim` — indent guides
 Vertical lines showing indentation levels. Pure visual aid.
 
@@ -89,9 +72,6 @@ Replaces the bottom-of-screen cmdline with a floating prompt, routes `:messages`
 
 ### Dashboard / start screen
 Options: `folke/snacks.nvim` (dashboard module), `goolord/alpha-nvim`, `nvimdev/dashboard-nvim`. Pure aesthetic.
-
-### `windwp/nvim-ts-autotag` — auto-close HTML/JSX tags
-If you do frontend work. No-op otherwise.
 
 ### `numToStr/Comment.nvim` / `echasnovski/mini.comment`
 **Skip** — Neovim 0.10's built-in `gcc` / `gc{motion}` covers this.
@@ -140,4 +120,6 @@ See [debugging](../README.md#debugging) for nvim-dap, [diagnostics](../README.md
 
 LuaSnip loads friendly-snippets through nvim-cmp. The [project commands](../README.md#build-run-and-test) include vim-test and quickfix integration.
 
-See the [structural editing mappings](../README.md#structural-editing) for nvim-surround and nvim-treesitter-textobjects. The visual `S` binding belongs to nvim-surround, so choose a different key if experimenting with Flash.
+See the [structural editing mappings](../README.md#structural-editing) for nvim-surround and nvim-treesitter-textobjects. The same section covers nvim-ts-autotag.
+
+[Flash and Treesitter context](../README.md#general) use `<leader>j` and `<leader>tc`. [grug-far](../README.md#project-search-and-replace) uses `<leader>fR` for project replacements.

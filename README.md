@@ -122,12 +122,18 @@ Project-local config is enabled with `exrc`: Neovim can load `.nvim.lua`, `.nvim
 
 For C++ modules, clangd uses the compilation database at each client's project root. If `compile_commands.json` is a symlink into a build directory, its resolved directory is passed to clangd. When no root-level database exists, clangd uses its normal discovery behavior. Build with the matching Homebrew LLVM toolchain for module compatibility.
 
+### Large files
+
+Files of 2 MiB or more open with the lightweight `bigfile` filetype. This skips automatic language servers, Treesitter highlighting and context, linting, formatting, completion and Git hunk tracking. Swap recovery and persistent undo stay enabled. The cutoff applies to file size on disk when reading a file. Smaller files keep their normal tooling.
+
 ## Structure
 
 ```
 init.lua                  -- Entry point
 lua/
   config/
+    health.lua            -- :checkhealth config
+    tools.lua             -- External commands and Mason package discovery
     project.lua           -- Project commands, quickfix and sessions
     review.lua            -- Branch comparison and restoration
     options.lua           -- Editor options (tabs, search, UI, etc.)
@@ -136,11 +142,14 @@ lua/
     lazy.lua              -- lazy.nvim bootstrap
   plugins/
     autopairs.lua         -- Auto-close brackets/parens/quotes
+    autotag.lua           -- HTML, JSX and TSX closing tags
     cmp.lua               -- Completion (nvim-cmp + LuaSnip + friendly-snippets)
     colorscheme.lua       -- Colorschemes (kanagawa, rose-pine, catppuccin, gruvbox-material)
     conform.lua           -- Formatting (clang-format, gofmt, stylua, ruff, rustfmt, sqlfluff, zigfmt)
+    context.lua           -- Sticky Treesitter scope headers
     dap.lua               -- Debug adapters, breakpoints, stepping and inspection
     diffview.lua          -- Git history and side-by-side comparisons
+    flash.lua             -- Visible text jumps
     gitsigns.lua          -- Git hunk signs and actions
     lint.lua              -- SQLFluff, Ruff and ShellCheck
     lsp.lua               -- LSP via Mason + vim.lsp.config (lua_ls, gopls, clangd, rust_analyzer, pyright, sqls, graphql, zls, ts_ls, buf_ls, taplo, neocmake, jsonls, yamlls) + inlay hints
@@ -148,6 +157,7 @@ lua/
     neo-tree.lua          -- File explorer
     octo.lua              -- GitHub issues & PRs (:Octo)
     render-markdown.lua   -- In-buffer markdown rendering (:RenderMarkdown)
+    replace.lua           -- Project search and replace with grug-far
     surround.lua          -- Add, replace and remove surrounding pairs
     test.lua              -- vim-test runners and quickfix output
     textobjects.lua       -- Structural selections and motions
@@ -184,7 +194,11 @@ Leader key is `<Space>`.
 | `<S-h>` / `<S-l>` | Previous / next buffer |
 | `<C-d>` / `<C-u>` | Half page down/up (centered) |
 | `<leader>/` or `<Esc>` | Clear search highlight |
+| `<leader>j` | Jump to visible text with Flash in normal, visual or operator-pending mode |
+| `<leader>tc` | Toggle up to three lines of enclosing Treesitter context |
 | `J` / `K` (visual) | Move selected lines down/up |
+
+Press `<leader>j` and type part of the target. Flash jumps as soon as the match is unique. For multiple matches, type the displayed label. Native `s`, `f`, `t` and visual surround `S` keep their existing behavior.
 
 ### Build, run and test
 
@@ -232,6 +246,8 @@ The nearest, file, suite and repeat actions use vim-test's runner detection. Ope
 `<leader>ps` saves the current editor layout, including listed buffers, splits and tabs, under the detected project root's key in Neovim's state directory. Saving again replaces that snapshot. Session files do not store unsaved text. From the same project, press `<leader>pr` to restore it. Restoration stops if any buffer has unsaved changes.
 
 ### Structural editing
+
+Typing `>` on an opening tag in HTML, JSX or TSX inserts the matching closing tag. Self-closing tags stay as typed. Tag names remain independent when editing existing markup.
 
 | Key | Action |
 |-----|--------|
@@ -300,6 +316,20 @@ The Trouble panel updates while you edit and stays open when the last issue clea
 | `<leader>fd` | Workspace diagnostics |
 | `<leader>fr` | Resume last search |
 | `<leader>fh` | Help tags |
+
+### Project search and replace
+
+Save pending edits first. Press `<leader>fR` (uppercase R) to open grug-far. The Paths field starts at the nearest project marker used by the build commands and falls back to the editor's working directory. Check this field before applying changes. Lowercase `<leader>fr` still resumes Telescope.
+
+Use Tab to move between the search and replacement fields. Ripgrep previews matches as you type. Press Escape to use the panel's normal-mode actions.
+
+| Key | Action |
+|-----|--------|
+| `<leader>Ri` | Preview the selected location |
+| `<leader>Rq` | Send results to quickfix |
+| `<leader>Rr` | Apply the replacement to matching files on disk |
+| `<leader>Rc` | Close the panel |
+| `g?` | Show all panel actions |
 
 ### LSP (active when a server is attached)
 

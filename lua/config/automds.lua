@@ -31,3 +31,15 @@ autocmd("BufReadPost", {
     end
   end,
 })
+
+-- Choose a lightweight filetype before normal detection starts language tools.
+autocmd("BufReadPost", {
+  group = augroup("large_file", { clear = true }),
+  callback = function(event)
+    local stat = vim.uv.fs_stat(event.file)
+    vim.b[event.buf].large_file = stat and stat.size >= 2 * 1024 * 1024 or false
+    if vim.b[event.buf].large_file then
+      vim.cmd("setfiletype bigfile")
+    end
+  end,
+})

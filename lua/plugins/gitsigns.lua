@@ -15,6 +15,9 @@ return {
       delay = 300,
     },
     on_attach = function(bufnr)
+      if vim.b[bufnr].large_file then
+        return false
+      end
       local gs = package.loaded.gitsigns
       local review = require("config.review")
       if review.includes(bufnr) then
