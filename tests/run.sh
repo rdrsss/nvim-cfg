@@ -43,6 +43,14 @@ for suite do
      awk '/NVIM STARTED/ {print $1}' "$tmp/time" | sort -n > "$tmp/runs"
      test "$(wc -l < "$tmp/runs")" -eq 5 || exit 1
      echo "Median headless startup (5 runs): $(sed -n '3p' "$tmp/runs") ms"
+     for run in 1 2 3 4 5; do
+       PROFILE_RUN=markdown nvim --headless -i NONE -u "$TEST_ROOT/tests/init.lua" \
+         "+lua dofile(vim.env.TEST_ROOT .. '/tests/profile.lua')" '+cquit 2' || exit 1
+     done
+     for metric in open preview; do
+       test "$(wc -l < "$metric.times")" -eq 5 || exit 1
+       sort -n "$metric.times" | awk -v name="$metric" 'NR == 3 {printf "Median Markdown %s (5 runs): %.3f ms\n", (name == "preview" ? "preview plugin load" : name), $1/1000000}'
+     done
      exit
    fi
    TEST_SUITE=$suite nvim --headless -i NONE -u "$TEST_ROOT/tests/init.lua" \

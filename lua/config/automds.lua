@@ -1,6 +1,18 @@
 local autocmd = vim.api.nvim_create_autocmd
 local augroup = vim.api.nvim_create_augroup
 
+-- Keep dotenv values and query results out of swap and persistent undo, including new files.
+autocmd({ "BufReadPre", "BufNewFile" }, {
+  group = augroup("private_buffers", { clear = true }),
+  pattern = { ".env", ".env.*", "*.dbout" },
+  callback = function(event)
+    local opts = vim.bo[event.buf]
+    opts.swapfile = false
+    opts.undofile = false
+    opts.modeline = false
+  end,
+})
+
 -- Highlight on yank
 autocmd("TextYankPost", {
   group = augroup("highlight_yank", { clear = true }),

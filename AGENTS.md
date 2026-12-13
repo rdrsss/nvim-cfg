@@ -39,7 +39,7 @@ Personal Neovim config using lazy.nvim as the plugin manager. Requires Neovim >=
 - **Shell**: ShellCheck (linter for sh and bash) + treesitter
 - **TOML, CMake, JSON/JSONC and YAML**: taplo, neocmake, jsonls and yamlls respectively + treesitter
 - **Treesitter-only** (parsers installed, no LSP wired up): vim, vimdoc, html, css
-- **Markdown**: treesitter + render-markdown.nvim (in-buffer rendering, `lua/plugins/render-markdown.lua`); no LSP or formatter
+- **Markdown**: treesitter for source highlighting + mdkite.nvim for browser-only preview (`lua/plugins/mdkite.lua`); no LSP or formatter
 
 ## Adding a New Language
 

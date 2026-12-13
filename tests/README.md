@@ -6,13 +6,13 @@ Run `make test-all` from the repository root to run every group even if one fail
 | --- | --- |
 | `make check` | Parse the Lua files, validate lockfile entries and run StyLua, ShellCheck and actionlint |
 | `make test` | Start the editor, check installed plugin revisions, exercise mappings, snippets, tab focus, highlighting, Git hunks and themes |
-| `make test-integration` | Run external formatters, SQLFluff and language servers against temporary projects, then exercise editing, branch review, project workflows, panels, debugging, navigation, large files and code intelligence |
-| `make audit` | Check review preferences, API usage, reloading, recovery and documentation |
+| `make test-integration` | Run external formatters, SQLFluff and language servers against temporary projects, then exercise editing, branch review, project workflows, panels, debugging, navigation, large files, code intelligence and developer tools |
+| `make audit` | Check review preferences, API usage, reloading, recovery, mappings, documentation, sensitive buffers and project isolation |
 | `make health` | Run the reliability group, including the same checks as `:checkhealth config` |
 | `make profile` | Measure five headless starts and show the slowest plugin loads |
 | `make test-clean` | Bootstrap an empty Neovim installation, verify the original lockfile, run the suite and profile |
 | `make test-updates` | Try plugin updates in a disposable installation and test the resulting lockfile |
-| `sh tests/run.sh sql` | Run one group. Valid names are `editor`, `format`, `sql`, `servers`, `editing`, `review`, `workflows`, `tools`, `debug`, `navigation`, `large`, `intelligence`, `developer`, `audit` and `reliability` |
+| `sh tests/run.sh sql` | Run one group. Valid names are `editor`, `format`, `sql`, `servers`, `editing`, `review`, `workflows`, `tools`, `debug`, `navigation`, `large`, `intelligence`, `developer`, `audit`, `keymaps`, `hardening` and `reliability` |
 
 Use the [normal installation](../README.md#installation) first. The runner uses Neovim, Git, the existing plugin checkouts, compiled parsers and Mason tools. Integration checks also require the system tools listed in the README. Missing tools fail their checks. No additional test framework is required.
 
@@ -24,9 +24,13 @@ Both network targets copy the config, lockfile and tests into temporary XDG dire
 
 The update check first verifies a locked install, runs lazy.nvim's update in the copy, prints the lockfile diff, then rebuilds parsers and tests the candidate versions. It deletes the temporary copy on exit. To adopt a passing update, apply the selected revisions locally and run `make test-all` again before committing. Upstream branches may have moved since the check.
 
-`make profile` uses the same isolated startup as the local tests. It reports the median of five headless starts and inclusive lazy.nvim timings from the fifth run. These include dependencies and can overlap. Compare runs on the same machine. Use `:Lazy profile` for interactive startup.
+`make profile` uses the same isolated startup as the local tests. It reports the median of five headless starts and inclusive lazy.nvim timings from the fifth run. These include dependencies and can overlap. Five separate processes measure opening a 200-line Markdown fixture and loading its preview plugins. These measurements exclude browser launch and rendering. Compare runs on the same machine. Use `:Lazy profile` for interactive startup.
 
 ## Isolation
+
+The editor group exercises the real Markdown preview server on loopback, intercepts the browser launch and fetches the page with curl. It checks the updated Markdown source in the temporary workspace. The test does not run browser scripts.
+
+The `keymaps` group compares plugin declarations and direct mappings (including simulated LSP capabilities) against which-key groups and README leader shortcuts. The `hardening` group exercises private buffers and database storage, missing tools, and two projects with concurrent terminals. Its missing curl, command and shell messages are expected.
 
 The `developer` group uses a temporary home and project to exercise environment loading, shell reuse, HTTP requests to a loopback server, SQLite queries and browsing, and Go coverage. It clears inherited database settings and reuses the Go build cache.
 

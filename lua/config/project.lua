@@ -92,7 +92,7 @@ function M.terminal()
     vim.bo.buflisted = false
     vim.b.project_terminal_root = dir
     terminals[dir] = buf
-    vim.fn.jobstart({ vim.o.shell }, {
+    local ok, id = pcall(vim.fn.jobstart, { vim.o.shell }, {
       term = true,
       cwd = dir,
       env = M.env(dir),
@@ -105,6 +105,11 @@ function M.terminal()
         end
       end),
     })
+    if not ok or id <= 0 then
+      terminals[dir] = nil
+      vim.api.nvim_buf_delete(buf, { force = true })
+      return vim.notify("Could not start " .. vim.o.shell .. " in " .. dir, vim.log.levels.ERROR)
+    end
   end
   vim.cmd.startinsert()
 end
@@ -117,7 +122,8 @@ function M.execute(argv, cwd)
   end
   local title = table.concat(argv, " ")
   local efm = "%DProject root: %f,%XEnd project,%\\s%#%f:%l:%c: %m,%\\s%#%f:%l: %m," .. vim.o.errorformat
-  job = vim.system(
+  local ok, process = pcall(
+    vim.system,
     argv,
     { cwd = cwd, env = M.env(cwd), text = true },
     vim.schedule_wrap(function(result)
@@ -140,6 +146,10 @@ function M.execute(argv, cwd)
       end
     end)
   )
+  if not ok then
+    return vim.notify("Could not start " .. argv[1] .. " in " .. cwd, vim.log.levels.ERROR)
+  end
+  job = process
 end
 
 function M.stop()
@@ -188,8 +198,10 @@ function M.restore()
   if vim.fn.filereadable(path) == 0 then
     return vim.notify("No session saved for " .. M.root(), vim.log.levels.WARN)
   end
-  if #vim.fn.getbufinfo({ bufmodified = 1 }) > 0 then
-    return vim.notify("Save modified buffers before restoring a session", vim.log.levels.WARN)
+  for _, buf in ipairs(vim.fn.getbufinfo({ bufmodified = 1 })) do
+    if vim.bo[buf.bufnr].buftype ~= "terminal" then
+      return vim.notify("Save modified buffers before restoring a session", vim.log.levels.WARN)
+    end
   end
   vim.cmd.source(path)
 end

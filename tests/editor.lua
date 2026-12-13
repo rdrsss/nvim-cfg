@@ -53,7 +53,7 @@ return function(T)
     assert((result.stderr .. result.stdout):find("fixture-clone-failed", 1, true), "original clone error lost")
   end)
 
-  for _, cmd in ipairs({ "Telescope", "Neotree", "Octo", "RenderMarkdown", "ConformInfo" }) do
+  for _, cmd in ipairs({ "Telescope", "Neotree", "Octo", "MdKite", "ConformInfo" }) do
     test(":" .. cmd .. " available before first keypress", function()
       eq(2, vim.fn.exists(":" .. cmd))
     end)
@@ -206,24 +206,67 @@ return function(T)
       assert(vim.treesitter.highlighter.active[vim.api.nvim_get_current_buf()], "inactive for " .. vim.bo.ft)
     end)
   end
-  test("Markdown toggles in-buffer only", function()
-    T.open("toggle.md", { "# Heading" })
-    local buf = vim.api.nvim_get_current_buf()
-    local render = require("render-markdown.api")
-    assert(map(" mt").desc)
-    assert(
-      vim.wait(1000, function()
-        return require("render-markdown.core.manager").attached(buf)
-      end),
-      "renderer not attached"
-    )
-    local before = render.get(buf)
-    vim.api.nvim_feedkeys(" mt", "mx", false)
-    eq(not before, render.get(buf))
-    vim.api.nvim_feedkeys(" mt", "mx", false)
-    eq(before, render.get(buf))
-    assert(not plugins["mdkite.nvim"] and not plugins["kitehost.nvim"])
-    eq(0, vim.fn.exists(":MdKite"))
+  test("Markdown keeps its source visible and preview loads only on request", function()
+    T.open("toggle.md", { "# **Heading**", "[label](destination)" })
+    eq(0, vim.wo.conceallevel)
+    assert(not plugins["render-markdown.nvim"])
+    eq(0, vim.fn.exists(":RenderMarkdown"))
+    eq({}, map(" mt"))
+    assert(map(" mp").desc and map(" mr").desc)
+    assert(not plugins["mdkite.nvim"]._.loaded)
+    assert(not plugins["kitehost.nvim"]._.loaded, "preview server eagerly loaded")
+  end)
+  test("browser preview serves edits on loopback and stops on toggle", function()
+    assert(plugins["mdkite.nvim"] and plugins["kitehost.nvim"])
+    local launch, url = vim.fn.jobstart
+    vim.fn.jobstart = function(cmd, opts)
+      if type(cmd) == "table" and (cmd[1] == "open" or cmd[1] == "xdg-open") then
+        url = cmd[#cmd]
+        return 1
+      end
+      return launch(cmd, opts)
+    end
+    local ok, err = pcall(function()
+      vim.api.nvim_feedkeys(" mp", "mx", false)
+      local preview = assert(package.loaded.mdkite, "preview did not load on first keypress")
+      assert(
+        vim.wait(3000, function()
+          return url ~= nil
+        end),
+        "browser was not requested"
+      )
+      assert(url:match("^http://127%.0%.0%.1:%d+"))
+      local response
+      vim.system({ "curl", "-q", "--noproxy", "*", "-fsS", "--max-time", "3", url }, {}, function(result)
+        response = result
+      end)
+      assert(vim.wait(4000, function()
+        return response ~= nil
+      end))
+      eq(0, response.code)
+      assert(response.stdout:find('data-allow-html="false"', 1, true))
+      local content = preview._workspace_dir .. "/content.md"
+      vim.api.nvim_buf_set_lines(0, 0, -1, false, { "# Automatic" })
+      vim.api.nvim_exec_autocmds("TextChanged", { buffer = 0 })
+      assert(
+        vim.wait(2000, function()
+          return vim.fn.readfile(content)[1] == "# Automatic"
+        end),
+        "live refresh failed"
+      )
+      vim.api.nvim_buf_set_lines(0, 0, -1, false, { "# Updated" })
+      vim.api.nvim_feedkeys(" mr", "mx", false)
+      eq("# Updated", vim.fn.readfile(content)[1])
+      vim.api.nvim_feedkeys(" mp", "mx", false)
+      assert(not preview._server_instance)
+    end)
+    if package.loaded.mdkite then
+      package.loaded.mdkite.stop()
+    end
+    vim.fn.jobstart = launch
+    assert(ok, err)
+    vim.cmd("edit!")
+    T.open("plain.txt", { "text" })
     eq({}, map(" mp"))
     eq({}, map(" mr"))
   end)

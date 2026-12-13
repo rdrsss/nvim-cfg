@@ -44,7 +44,7 @@ Everything else — formatters, language runtimes invoked by those formatters, a
 | `sqlfluff` | SQL formatter and linter |
 | `sqlite3` | SQLite queries and database browser tests |
 | `curl` | HTTP requests from .http and .rest files |
-| `font-jetbrains-mono-nerd-font` | A Nerd Font for icons, including the code block language icons from render-markdown (Homebrew cask) |
+| `font-jetbrains-mono-nerd-font` | A Nerd Font for icons (Homebrew cask) |
 
 After cloning, run `make deps` from the repository root. This installs Neovim if needed and uses Homebrew for missing commands. If Neovim is already available, preview the formula list with `nvim -l scripts/deps.lua --dry-run`. Existing executables are accepted without upgrading them. The terminal font is optional and installed separately.
 
@@ -70,9 +70,7 @@ After installing the Nerd Font, set it as your terminal's font.
 
 ### Markdown dependencies
 
-For Markdown, render-markdown.nvim uses the treesitter `markdown`, `markdown_inline`, `html` and `yaml` parsers and `nvim-web-devicons`. This config installs them all.
-
-Optional LaTeX rendering requires the treesitter `latex` parser and either `libtexprintf` or `pylatexenc`. Install these separately.
+Markdown source stays visible in Neovim with Treesitter syntax highlighting. The optional browser preview needs a browser and internet access for scripts loaded from a CDN, including Mermaid and KaTeX. Preview only documents you trust.
 
 ## Installation
 
@@ -164,7 +162,7 @@ lua/
     lualine.lua           -- Status line
     neo-tree.lua          -- File explorer
     octo.lua              -- GitHub issues & PRs (:Octo)
-    render-markdown.lua   -- In-buffer markdown rendering (:RenderMarkdown)
+    mdkite.lua            -- Live Markdown browser preview (:MdKite)
     replace.lua           -- Project search and replace with grug-far
     surround.lua          -- Add, replace and remove surrounding pairs
     test.lua              -- vim-test runners and quickfix output
@@ -254,6 +252,8 @@ The nearest, file, suite and repeat actions use vim-test's runner detection. Ope
 
 Press `<leader>pt` to open a shell at the project root. Use `Ctrl-\ Ctrl-n` to leave terminal input, then `<leader>pt` to hide the split. Opening it again resumes the same shell. Run `exit` to end it.
 
+Neovim disables swap, persistent undo and modelines for `.env`, `.env.*` and `*.dbout` files. Recovery for unsaved edits in these buffers is limited.
+
 Use `<leader>pe` to load or unload a trusted project root's `.env`. Use one literal `NAME=value` per line. Optional `export`, matching outer quotes and full-line `#` comments are supported. The parser skips shell expansion. Values apply to new project commands, new project shells and HTTP placeholders. Existing shells keep their environment. Neovim's global environment and database connections stay unchanged.
 
 ### HTTP requests
@@ -276,6 +276,8 @@ Review the destination before sending. The client passes expanded values to curl
 
 Press `<leader>sb` to toggle the database browser. Use `:DBUIAddConnection` to add a connection, or set one for a standalone SQL buffer with `:let b:db = 'sqlite:/absolute/path/to/demo.db'`. Other engines need their own command-line clients, such as `psql` for PostgreSQL.
 
+The database browser stores saved connection URLs as plain text under Neovim’s data directory in `db_ui/connections.json`. The directory is restricted to your user. Keep passwords out of URLs and use your database client’s credential store.
+
 **Check the active database before executing writes.** In normal mode `<leader>sq` runs the entire SQL buffer. In visual mode it runs whole selected lines, including any other statements on those lines. Saving alone never triggers query execution.
 
 ### Test coverage
@@ -284,7 +286,7 @@ Start Neovim in the project root and open a source file. Generate a report separ
 
 ### Project sessions
 
-`<leader>ps` saves the current editor layout, including listed buffers, splits and tabs, under the detected project root's key in Neovim's state directory. Saving again replaces that snapshot. Session files do not store unsaved text. From the same project, press `<leader>pr` to restore it. Restoration stops if any buffer has unsaved changes.
+`<leader>ps` saves the current editor layout, including listed buffers, splits and tabs, under the detected project root's key in Neovim's state directory. Saving again replaces that snapshot. Session files do not store unsaved text. From the same project, press `<leader>pr` to restore it. Restoration stops for unsaved edits. Running terminal jobs can stay open.
 
 ### Structural editing
 
@@ -441,13 +443,14 @@ Use `:DiffviewOpen origin/main...HEAD` to compare committed changes from a merge
 | `<leader>gr` | Start PR review |
 | `<leader>gS` | Search issues/PRs |
 
-### Markdown (render-markdown.nvim)
+### Markdown browser preview
 
-`<leader>mt` renders markdown in the buffer (headings, code blocks with language icons, tables, checkboxes, callouts).
-
-| Key | Action |
+| Key in Markdown | Action |
 |-----|--------|
-| `<leader>mt` | Toggle in-buffer rendering (markdown buffers) |
+| `<leader>mp` | Start the live browser preview or stop its server |
+| `<leader>mr` | Refresh the preview from the current buffer |
+
+Run `:MdKite start` to open the preview in your default browser. Edits refresh automatically. Use `:MdKite stop` to stop serving. Each Neovim process uses its own loopback port and temporary workspace. Raw HTML is disabled.
 
 ### Completion (insert mode)
 
@@ -479,4 +482,4 @@ LuaSnip loads friendly-snippets on demand. For example, type `req` in Lua and se
 | YAML | yamlls | yamlls (fallback) | yes | -- |
 | TOML | taplo | taplo (fallback) | yes | -- |
 | CMake | neocmake | LSP when available | yes | -- |
-| Markdown | -- | -- | yes (+ render-markdown) | -- |
+| Markdown | -- | -- | yes | -- |

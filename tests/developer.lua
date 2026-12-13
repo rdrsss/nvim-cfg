@@ -208,6 +208,12 @@ s.handle_request()
       end),
       "missing SQL result"
     )
+    for _, win in ipairs(vim.api.nvim_list_wins()) do
+      local opts = vim.bo[vim.api.nvim_win_get_buf(win)]
+      if opts.filetype == "dbout" then
+        assert(not opts.swapfile and not opts.undofile and not opts.modeline, "query result persistence")
+      end
+    end
     T.eq("42", vim.trim(vim.system({ "sqlite3", "fixture.db", "select id from items;" }):wait().stdout))
     vim.cmd("only!")
   end)
