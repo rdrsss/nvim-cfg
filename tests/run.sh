@@ -28,6 +28,12 @@ for suite do
   echo "=== $suite ==="
   mkdir "$tmp/$suite"
   (cd "$tmp/$suite" || exit 1
+   if [ "$suite" = developer ]; then
+     unset DATABASE_URL DBUI_URL DBUI_NAME NVIM_FIXTURE
+     export NO_PROXY=127.0.0.1 no_proxy=127.0.0.1
+     GOCACHE=$(go env GOCACHE)
+     export GOCACHE HOME="$tmp/developer"
+   fi
    if [ "$suite" = sql ]; then export HOME="$tmp/sql"; fi
    if [ "$suite" = profile ]; then
      for run in 1 2 3 4 5; do

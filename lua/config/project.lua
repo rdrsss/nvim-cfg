@@ -20,9 +20,93 @@ for _, project in ipairs(projects) do
 end
 
 function M.root()
+  if vim.b.project_terminal_root then
+    return vim.b.project_terminal_root
+  end
   local file = vim.api.nvim_buf_get_name(0)
   local start = vim.bo.buftype == "" and file ~= "" and file or vim.fn.getcwd()
   return vim.fs.root(start, { markers }) or vim.fn.getcwd()
+end
+
+local environments = {}
+
+function M.env(dir)
+  return environments[dir or M.root()]
+end
+
+function M.toggle_env()
+  local dir = M.root()
+  if environments[dir] then
+    environments[dir] = nil
+    return vim.notify("Unloaded .env for " .. dir)
+  end
+  local path = dir .. "/.env"
+  local ok, lines = pcall(vim.fn.readfile, path)
+  if not ok then
+    return vim.notify("Cannot read " .. path, vim.log.levels.WARN)
+  end
+  -- Parse data only. Never source a project file or mutate Neovim's environment.
+  local values = {}
+  for i, line in ipairs(lines) do
+    line = vim.trim(line)
+    if line ~= "" and not line:match("^#") then
+      local key, value = line:gsub("^export%s+", ""):match("^([%a_][%w_]*)%s*=%s*(.*)$")
+      if not key then
+        return vim.notify("Invalid assignment at .env line " .. i, vim.log.levels.WARN)
+      end
+      local quote = value:match([[^(['"])]])
+      if quote then
+        if #value < 2 or value:sub(-1) ~= quote then
+          return vim.notify("Unclosed quote at .env line " .. i, vim.log.levels.WARN)
+        end
+        value = value:sub(2, -2)
+      end
+      values[key] = value
+    end
+  end
+  environments[dir] = values
+  vim.notify("Loaded " .. vim.tbl_count(values) .. " variables for " .. dir)
+end
+
+local terminals = {}
+
+function M.terminal()
+  local dir = M.root()
+  local buf = terminals[dir]
+  if buf and vim.api.nvim_buf_is_valid(buf) then
+    local win = vim.fn.bufwinid(buf)
+    if win ~= -1 then
+      if vim.fn.winnr("$") == 1 then
+        vim.cmd.enew()
+      else
+        vim.api.nvim_win_hide(win)
+      end
+      return
+    end
+    vim.cmd("botright sbuffer " .. buf)
+    vim.cmd("resize 14")
+  else
+    vim.cmd("botright 14new")
+    buf = vim.api.nvim_get_current_buf()
+    vim.bo.bufhidden = "hide"
+    vim.bo.buflisted = false
+    vim.b.project_terminal_root = dir
+    terminals[dir] = buf
+    vim.fn.jobstart({ vim.o.shell }, {
+      term = true,
+      cwd = dir,
+      env = M.env(dir),
+      on_exit = vim.schedule_wrap(function()
+        if terminals[dir] == buf then
+          terminals[dir] = nil
+        end
+        if vim.api.nvim_buf_is_valid(buf) then
+          vim.api.nvim_buf_delete(buf, { force = true })
+        end
+      end),
+    })
+  end
+  vim.cmd.startinsert()
 end
 
 local job
@@ -35,7 +119,7 @@ function M.execute(argv, cwd)
   local efm = "%DProject root: %f,%XEnd project,%\\s%#%f:%l:%c: %m,%\\s%#%f:%l: %m," .. vim.o.errorformat
   job = vim.system(
     argv,
-    { cwd = cwd, text = true },
+    { cwd = cwd, env = M.env(cwd), text = true },
     vim.schedule_wrap(function(result)
       job = nil
       local lines = { "Project root: " .. cwd }

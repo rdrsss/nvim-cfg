@@ -42,6 +42,8 @@ Everything else — formatters, language runtimes invoked by those formatters, a
 | `pytest` | Python tests and the workflow integration suite |
 | `shellcheck` | Shell script linting |
 | `sqlfluff` | SQL formatter and linter |
+| `sqlite3` | SQLite queries and database browser tests |
+| `curl` | HTTP requests from .http and .rest files |
 | `font-jetbrains-mono-nerd-font` | A Nerd Font for icons, including the code block language icons from render-markdown (Homebrew cask) |
 
 After cloning, run `make deps` from the repository root. This installs Neovim if needed and uses Homebrew for missing commands. If Neovim is already available, preview the formula list with `nvim -l scripts/deps.lua --dry-run`. Existing executables are accepted without upgrading them. The terminal font is optional and installed separately.
@@ -134,7 +136,8 @@ lua/
   config/
     health.lua            -- :checkhealth config
     tools.lua             -- External commands and Mason package discovery
-    project.lua           -- Project commands, quickfix and sessions
+    project.lua           -- Project commands, terminal, environment and sessions
+    http.lua              -- HTTP request parsing and curl response split
     review.lua            -- Branch comparison and restoration
     options.lua           -- Editor options (tabs, search, UI, etc.)
     keys.lua              -- Global keymaps
@@ -148,7 +151,10 @@ lua/
     colorscheme.lua       -- Colorschemes (kanagawa, rose-pine, catppuccin, gruvbox-material)
     conform.lua           -- Formatting (clang-format, gofmt, stylua, ruff, rustfmt, sqlfluff, zigfmt)
     context.lua           -- Sticky Treesitter scope headers
+    coverage.lua          -- Coverage signs and summary
     dap.lua               -- Debug adapters, breakpoints, stepping and inspection
+    database.lua          -- SQL execution with vim-dadbod
+    database-ui.lua       -- Database browser
     diffview.lua          -- Git history and side-by-side comparisons
     flash.lua             -- Visible text jumps
     gitsigns.lua          -- Git hunk signs and actions
@@ -243,6 +249,38 @@ require("config.project").commands[root] = {
 ```
 
 The nearest, file, suite and repeat actions use vim-test's runner detection. Open a test file first and have its runner on PATH. Go file tests run at package scope. The runner accepts one noninteractive command at a time and shows output when it finishes. Use a terminal for interactive programs.
+
+### Project terminal and environment
+
+Press `<leader>pt` to open a shell at the project root. Use `Ctrl-\ Ctrl-n` to leave terminal input, then `<leader>pt` to hide the split. Opening it again resumes the same shell. Run `exit` to end it.
+
+Use `<leader>pe` to load or unload a trusted project root's `.env`. Use one literal `NAME=value` per line. Optional `export`, matching outer quotes and full-line `#` comments are supported. The parser skips shell expansion. Values apply to new project commands, new project shells and HTTP placeholders. Existing shells keep their environment. Neovim's global environment and database connections stay unchanged.
+
+### HTTP requests
+
+In a `.http` or `.rest` file, place the cursor in a request and press `<leader>ar`. Separate requests with `###` and put a blank line before a body. The second example needs `TOKEN` loaded with `<leader>pe`.
+
+```http
+GET http://127.0.0.1:8080/status
+###
+POST http://127.0.0.1:8080/items
+Authorization: Bearer {{TOKEN}}
+Content-Type: application/json
+
+{"name":"example"}
+```
+
+Review the destination before sending. The client passes expanded values to curl over stdin. The response split shows headers and body, which may contain sensitive data. Press `<leader>ac` there to cancel or close.
+
+### SQL execution
+
+Press `<leader>sb` to toggle the database browser. Use `:DBUIAddConnection` to add a connection, or set one for a standalone SQL buffer with `:let b:db = 'sqlite:/absolute/path/to/demo.db'`. Other engines need their own command-line clients, such as `psql` for PostgreSQL.
+
+**Check the active database before executing writes.** In normal mode `<leader>sq` runs the entire SQL buffer. In visual mode it runs whole selected lines, including any other statements on those lines. Saving alone never triggers query execution.
+
+### Test coverage
+
+Start Neovim in the project root and open a source file. Generate a report separately, for example with `go test -coverprofile=coverage.out ./...`. Press `<leader>vl` to load the report, `<leader>vt` to toggle signs, `<leader>vs` for a summary or `<leader>vc` to clear signs. Use `:CoverageLoadLcov path/to/lcov.info` for an explicit LCOV file.
 
 ### Project sessions
 

@@ -12,7 +12,7 @@ Run `make test-all` from the repository root to run every group even if one fail
 | `make profile` | Measure five headless starts and show the slowest plugin loads |
 | `make test-clean` | Bootstrap an empty Neovim installation, verify the original lockfile, run the suite and profile |
 | `make test-updates` | Try plugin updates in a disposable installation and test the resulting lockfile |
-| `sh tests/run.sh sql` | Run one group. Valid names are `editor`, `format`, `sql`, `servers`, `editing`, `review`, `workflows`, `tools`, `debug`, `navigation`, `large`, `intelligence`, `audit` and `reliability` |
+| `sh tests/run.sh sql` | Run one group. Valid names are `editor`, `format`, `sql`, `servers`, `editing`, `review`, `workflows`, `tools`, `debug`, `navigation`, `large`, `intelligence`, `developer`, `audit` and `reliability` |
 
 Use the [normal installation](../README.md#installation) first. The runner uses Neovim, Git, the existing plugin checkouts, compiled parsers and Mason tools. Integration checks also require the system tools listed in the README. Missing tools fail their checks. No additional test framework is required.
 
@@ -27,6 +27,8 @@ The update check first verifies a locked install, runs lazy.nvim's update in the
 `make profile` uses the same isolated startup as the local tests. It reports the median of five headless starts and inclusive lazy.nvim timings from the fifth run. These include dependencies and can overlap. Compare runs on the same machine. Use `:Lazy profile` for interactive startup.
 
 ## Isolation
+
+The `developer` group uses a temporary home and project to exercise environment loading, shell reuse, HTTP requests to a loopback server, SQLite queries and browsing, and Go coverage. It clears inherited database settings and reuses the Go build cache.
 
 Each group starts a fresh headless Neovim process in a temporary working directory. The runner copies the working tree configuration, redirects Neovim state and cache, disables ShaDa, and links to installed dependencies. It suppresses lazy.nvim installs and updates, Mason registry refresh, and parser downloads. The parser test checks both the requested installation list and actual parsing. The bootstrap test runs a separate process with a failing Git stub.
 

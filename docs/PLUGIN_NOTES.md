@@ -78,6 +78,8 @@ Skip unless you actively want AI assistance in Neovim. All require an API key or
 
 ## Already installed
 
+[SQL execution and browsing](../README.md#sql-execution) use vim-dadbod and vim-dadbod-ui. [Test coverage](../README.md#test-coverage) uses nvim-coverage. The [project terminal](../README.md#project-terminal-and-environment) uses Neovim's built-in shell support, and [HTTP requests](../README.md#http-requests) run through curl.
+
 [Code intelligence](../README.md#code-intelligence) uses native LSP folding, call hierarchy and CodeLens, Telescope for workspace symbols, nvim-navic for breadcrumbs and indent-blankline.nvim for indent guides.
 
 See [debugging](../README.md#debugging) for nvim-dap, [diagnostics](../README.md#diagnostics) for Trouble, and [Git history](../README.md#git-history-and-side-by-side-diffs) for Diffview.

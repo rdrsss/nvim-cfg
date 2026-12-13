@@ -1,6 +1,7 @@
 local M = {}
 -- Formula names for system commands used by the editor and test suite.
 M.formula = {
+  sqlite3 = "sqlite",
   rg = "ripgrep",
   ["tree-sitter"] = "tree-sitter-cli",
   ["clang-format"] = "llvm",
@@ -13,6 +14,8 @@ M.formula = {
 }
 M.commands = {
   "git",
+  "curl",
+  "sqlite3",
   "node",
   "npm",
   "tree-sitter",

@@ -3,6 +3,9 @@ return {
   event = "VeryLazy",
   opts = {
     spec = {
+      { "<leader>a", group = "HTTP requests" },
+      { "<leader>s", group = "SQL" },
+      { "<leader>v", group = "coverage" },
       { "<leader>b", group = "build and test" },
       { "<leader>p", group = "project" },
       { "<leader>c", group = "code" },

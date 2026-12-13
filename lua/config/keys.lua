@@ -43,3 +43,14 @@ map("n", "<leader>bc", project.stop, { desc = "Stop project command" })
 map("n", "<leader>bq", "<cmd>botright copen<cr>", { desc = "Open quickfix output" })
 map("n", "<leader>ps", project.save, { desc = "Save project session" })
 map("n", "<leader>pr", project.restore, { desc = "Restore project session" })
+map("n", "<leader>pt", project.terminal, { desc = "Toggle project terminal" })
+map("n", "<leader>pe", project.toggle_env, { desc = "Load or unload project .env" })
+
+vim.filetype.add({ extension = { rest = "http" } })
+vim.api.nvim_create_autocmd("FileType", {
+  group = vim.api.nvim_create_augroup("config_http", { clear = true }),
+  pattern = "http",
+  callback = function(event)
+    map("n", "<leader>ar", require("config.http").send, { buffer = event.buf, desc = "Send HTTP request under cursor" })
+  end,
+})
