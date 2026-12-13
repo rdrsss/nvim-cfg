@@ -141,6 +141,47 @@ return function(T)
       assert(not vim.fn.maparg(" th", "n", false, true).lhs, "Pyright offers an unsupported toggle")
     end
   end)
+  T.test("only supported code intelligence actions have buffer mappings", function()
+    for name, client in pairs(clients) do
+      local buf = buffers[name]
+      vim.api.nvim_buf_call(buf, function()
+        for key, method in pairs({
+          fS = "workspace/symbol",
+          ci = "textDocument/prepareCallHierarchy",
+          co = "textDocument/prepareCallHierarchy",
+          cl = "textDocument/codeLens",
+          tl = "textDocument/codeLens",
+        }) do
+          local binding = vim.fn.maparg(" " .. key, "n", false, true)
+          if client:supports_method(method, buf) then
+            assert(binding.buffer == 1 and binding.desc, name .. " missing " .. key)
+          else
+            assert(not binding.lhs, name .. " unexpected " .. key)
+          end
+        end
+      end)
+    end
+  end)
+  T.test("TypeScript winbar shows the enclosing class and method after an edit", function()
+    local buf = buffers.ts_ls
+    vim.api.nvim_set_current_buf(buf)
+    vim.api.nvim_buf_set_lines(buf, 0, -1, false, {
+      "class Cart {",
+      "  total() {",
+      "    return 1",
+      "  }",
+      "}",
+    })
+    vim.api.nvim_win_set_cursor(0, { 3, 5 })
+    local bar
+    local found = vim.wait(5000, function()
+      -- BufEnter may still be fetching the previous symbol list when we edit.
+      vim.api.nvim_exec_autocmds("CursorHold", { buffer = buf })
+      bar = vim.api.nvim_eval_statusline(vim.wo.winbar, { use_winbar = true }).str
+      return bar:find("Cart › total", 1, true)
+    end, vim.o.updatetime)
+    assert(found, "missing nested breadcrumbs in " .. tostring(bar))
+  end)
   T.test("large source files skip language server attachment", function()
     assert(clients.pyright, "missing Pyright")
     T.open("large.py", vim.fn["repeat"]({ "# " .. string.rep("x", 1022) }, 2048))

@@ -143,6 +143,7 @@ lua/
   plugins/
     autopairs.lua         -- Auto-close brackets/parens/quotes
     autotag.lua           -- HTML, JSX and TSX closing tags
+    breadcrumbs.lua       -- LSP symbol path in the winbar (nvim-navic)
     cmp.lua               -- Completion (nvim-cmp + LuaSnip + friendly-snippets)
     colorscheme.lua       -- Colorschemes (kanagawa, rose-pine, catppuccin, gruvbox-material)
     conform.lua           -- Formatting (clang-format, gofmt, stylua, ruff, rustfmt, sqlfluff, zigfmt)
@@ -151,6 +152,7 @@ lua/
     diffview.lua          -- Git history and side-by-side comparisons
     flash.lua             -- Visible text jumps
     gitsigns.lua          -- Git hunk signs and actions
+    indent.lua            -- Buffer-local indentation guides (ibl)
     lint.lua              -- SQLFluff, Ruff and ShellCheck
     lsp.lua               -- LSP via Mason + vim.lsp.config (lua_ls, gopls, clangd, rust_analyzer, pyright, sqls, graphql, zls, ts_ls, buf_ls, taplo, neocmake, jsonls, yamlls) + inlay hints
     lualine.lua           -- Status line
@@ -196,6 +198,7 @@ Leader key is `<Space>`.
 | `<leader>/` or `<Esc>` | Clear search highlight |
 | `<leader>j` | Jump to visible text with Flash in normal, visual or operator-pending mode |
 | `<leader>tc` | Toggle up to three lines of enclosing Treesitter context |
+| `<leader>ti` | Toggle indentation guides for the current buffer |
 | `J` / `K` (visual) | Move selected lines down/up |
 
 Press `<leader>j` and type part of the target. Flash jumps as soon as the match is unique. For multiple matches, type the displayed label. Native `s`, `f`, `t` and visual surround `S` keep their existing behavior.
@@ -313,6 +316,7 @@ The Trouble panel updates while you edit and stays open when the last issue clea
 | `<leader>fb` | Buffers |
 | `<leader>fo` | Recent files |
 | `<leader>fs` | Document symbols (LSP) |
+| `<leader>fS` | Search workspace symbols as you type (LSP) |
 | `<leader>fd` | Workspace diagnostics |
 | `<leader>fr` | Resume last search |
 | `<leader>fh` | Help tags |
@@ -344,6 +348,24 @@ Use Tab to move between the search and replacement fields. Ripgrep previews matc
 | `<leader>rn` | Rename symbol |
 | `<leader>d` | Diagnostics float |
 | `<leader>th` | Toggle inlay hints |
+
+### Code intelligence
+
+Workspace search, call hierarchy and CodeLens shortcuts appear in which-key when an attached server supports them. The winbar shows the filename and up to four levels of enclosing symbols from nvim-navic. Treesitter context remains independently toggleable with `<leader>tc`.
+
+| Key | Action |
+|-----|--------|
+| `<leader>ci` | List callers of the symbol under the cursor in quickfix |
+| `<leader>co` | List calls made by that symbol in quickfix |
+| `<leader>tl` | Toggle CodeLens annotations for this buffer |
+| `<leader>cl` | Run a CodeLens action on the current line |
+| `zc` / `zo` | Close / open the fold at the cursor |
+| `za` | Toggle the fold at the cursor |
+| `zM` / `zR` | Close / open all folds |
+
+Folds start open. Neovim uses the server's folding ranges in ordinary windows that use manual folding. Diff views keep their own folding. Indent guides are on by default and skip large files and utility panels.
+
+CodeLens starts off. Servers decide which annotations and actions are available. For example, gopls can offer a generate action above a Go directive. Review the directive before running it. Toggling annotations alone runs no commands.
 
 ### Git (gitsigns)
 

@@ -6,13 +6,13 @@ Run `make test-all` from the repository root to run every group even if one fail
 | --- | --- |
 | `make check` | Parse the Lua files, validate lockfile entries and run StyLua, ShellCheck and actionlint |
 | `make test` | Start the editor, check installed plugin revisions, exercise mappings, snippets, tab focus, highlighting, Git hunks and themes |
-| `make test-integration` | Run external formatters, SQLFluff and language servers against temporary projects, then exercise editing, branch review, project workflows, panels, debugging, navigation and large files |
+| `make test-integration` | Run external formatters, SQLFluff and language servers against temporary projects, then exercise editing, branch review, project workflows, panels, debugging, navigation, large files and code intelligence |
 | `make audit` | Check review preferences, API usage, reloading, recovery and documentation |
 | `make health` | Run the reliability group, including the same checks as `:checkhealth config` |
 | `make profile` | Measure five headless starts and show the slowest plugin loads |
 | `make test-clean` | Bootstrap an empty Neovim installation, verify the original lockfile, run the suite and profile |
 | `make test-updates` | Try plugin updates in a disposable installation and test the resulting lockfile |
-| `sh tests/run.sh sql` | Run one group. Valid names are `editor`, `format`, `sql`, `servers`, `editing`, `review`, `workflows`, `tools`, `debug`, `navigation`, `large`, `audit` and `reliability` |
+| `sh tests/run.sh sql` | Run one group. Valid names are `editor`, `format`, `sql`, `servers`, `editing`, `review`, `workflows`, `tools`, `debug`, `navigation`, `large`, `intelligence`, `audit` and `reliability` |
 
 Use the [normal installation](../README.md#installation) first. The runner uses Neovim, Git, the existing plugin checkouts, compiled parsers and Mason tools. Integration checks also require the system tools listed in the README. Missing tools fail their checks. No additional test framework is required.
 
@@ -39,6 +39,8 @@ The workflows group needs Make, Go and pytest. Its temporary Makefile, Python te
 The tools group exercises Trouble with synthetic diagnostics. The review group also checks Diffview against the disposable repository. The debug group launches temporary programs through LLDB, Delve, debugpy and the Node debug adapter. It needs the [debug adapters](../README.md#debug-adapters), a Node version with native TypeScript support, Python 3 and local C, C++, Rust, Zig and Go toolchains. Each program must stop on the requested line and resume. Python also exercises step-over.
 
 The navigation group jumps with Flash, verifies a visible context header and types HTML, JSX and TSX tags. It also previews and applies replacements in a temporary project, checking that an identical match outside the project stays unchanged. The large group checks the 2 MiB boundary, recovery settings and normal behavior in the next buffer. The server group verifies that Pyright skips a large Python file.
+
+The intelligence group starts gopls in a temporary two-file module. It checks real fold ranges, winbar text, indent guides, both call directions, workspace search and client detachment. The CodeLens test retrieves an action from gopls and intercepts execution before it can run the generator. The servers group compares available shortcuts against each server's capabilities.
 
 ## Reading results
 

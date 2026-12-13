@@ -13,19 +13,6 @@ These don't need plugins — they're already in Neovim and just need to be enabl
 ### Built-in commenting (`gcc` / `gc{motion}`)
 Shipped in Neovim 0.10. Toggle line/selection comments using the buffer's `commentstring`. Treesitter sets `commentstring` correctly per filetype, so this works out of the box. **No plugin needed** — you can remove `Comment.nvim` or `mini.comment` from any future config.
 
-### `vim.lsp.foldexpr` — LSP-based folding (new in 0.11)
-Folds based on LSP-reported document symbols instead of indentation or syntax. Wire it up in the `LspAttach` autocmd:
-
-```lua
-if client:supports_method("textDocument/foldingRange") then
-  local win = vim.api.nvim_get_current_win()
-  vim.wo[win][0].foldexpr = "v:lua.vim.lsp.foldexpr()"
-  vim.wo[win][0].foldmethod = "expr"
-end
-```
-
-Folds collapse classes, functions, and blocks — much more useful than syntax folding.
-
 ### `vim.lsp.completion.enable` — built-in completion (0.11)
 A lightweight alternative to `nvim-cmp`. Lacks fuzzy matching, snippet integration, and source pipelines. Reasonable for minimalist configs; not a reason to ditch nvim-cmp if you like the current behavior.
 
@@ -35,33 +22,8 @@ Native LSP snippet expansion using `$1`, `${2:placeholder}` syntax. If you ever 
 ### `statuscolumn`
 Modern customizable sign column / number column. You can build your own gutter (folds, signs, numbers) using a `%!v:lua...` expression. Most users adopt a plugin (`snacks.statuscolumn`, `luukvbaal/statuscol.nvim`) rather than rolling their own.
 
-### `winbar`
-Per-window header bar — useful for showing breadcrumbs (filepath + LSP symbol path). Often paired with `SmiteshP/nvim-navic` or `Bekaboo/dropbar.nvim`.
-
 ### Inlay hints (configured, off by default)
 You already toggle these with `<leader>th`. To enable by default on attach, add `vim.lsp.inlay_hint.enable(true, { bufnr = event.buf })` to the `LspAttach` callback. Currently they're off until you toggle them.
-
----
-
-## High-value plugins missing from this config
-
-Ranked roughly by value-for-cost.
-
-### `lukas-reineke/indent-blankline.nvim` — indent guides
-Vertical lines showing indentation levels. Pure visual aid.
-
-```lua
-return {
-  "lukas-reineke/indent-blankline.nvim",
-  main = "ibl",
-  event = { "BufReadPost", "BufNewFile" },
-  opts = {},
-}
-```
-
-**Alternative**: `echasnovski/mini.indentscope` highlights only the *current* scope (less noise).
-
-**Cost**: tiny. **Why install**: helps with deeply-nested code.
 
 ---
 
@@ -115,6 +77,8 @@ Skip unless you actively want AI assistance in Neovim. All require an API key or
 ---
 
 ## Already installed
+
+[Code intelligence](../README.md#code-intelligence) uses native LSP folding, call hierarchy and CodeLens, Telescope for workspace symbols, nvim-navic for breadcrumbs and indent-blankline.nvim for indent guides.
 
 See [debugging](../README.md#debugging) for nvim-dap, [diagnostics](../README.md#diagnostics) for Trouble, and [Git history](../README.md#git-history-and-side-by-side-diffs) for Diffview.
 

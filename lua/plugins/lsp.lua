@@ -152,11 +152,71 @@ return {
         "yamlls",
       })
 
-      vim.api.nvim_create_autocmd("LspAttach", {
-        group = vim.api.nvim_create_augroup("config_lsp", { clear = true }),
+      local group = vim.api.nvim_create_augroup("config_lsp", { clear = true })
+      local foldexpr = "v:lua.vim.lsp.foldexpr()"
+      local winbar = "%t  %<%{%v:lua.require'nvim-navic'.get_location()%}"
+      local function setup_windows(buf)
+        for _, win in ipairs(vim.fn.win_findbuf(buf)) do
+          if vim.api.nvim_win_get_config(win).relative == "" and not vim.wo[win].diff then
+            local opts = vim.wo[win][0]
+            if vim.b[buf].lsp_folds and opts.foldmethod == "manual" then
+              opts.foldlevel = 99
+              opts.foldexpr = foldexpr
+              opts.foldmethod = "expr"
+            elseif not vim.b[buf].lsp_folds and opts.foldexpr == foldexpr then
+              opts.foldmethod = "manual"
+              opts.foldexpr = vim.go.foldexpr
+              opts.foldlevel = vim.go.foldlevel
+            end
+            if vim.b[buf].navic_client_id and opts.winbar == "" then
+              opts.winbar = winbar
+            elseif not vim.b[buf].navic_client_id and opts.winbar == winbar then
+              opts.winbar = ""
+            end
+          end
+        end
+      end
+
+      vim.api.nvim_create_autocmd("BufWinEnter", {
+        group = group,
         callback = function(event)
-          local map = function(keys, func, desc)
-            vim.keymap.set("n", keys, func, { buffer = event.buf, desc = desc })
+          setup_windows(event.buf)
+        end,
+      })
+      vim.api.nvim_create_autocmd({ "LspAttach", "LspDetach" }, {
+        group = group,
+        callback = function(event)
+          local buf, id = event.buf, event.data.client_id
+          if vim.b[buf].large_file then
+            return
+          end
+          local attaching = event.event == "LspAttach"
+          -- Both events fire before the client updates its attached buffer list.
+          local function provider(method)
+            local client = vim.lsp.get_client_by_id(id)
+            if attaching and client and client:supports_method(method, buf) then
+              return client
+            end
+            for _, other in ipairs(vim.lsp.get_clients({ bufnr = buf, method = method })) do
+              if other.id ~= id then
+                return other
+              end
+            end
+          end
+
+          local function map(keys, func, desc, method)
+            if not method or provider(method) then
+              if attaching then
+                vim.keymap.set("n", keys, func, { buffer = buf, desc = desc })
+              end
+            elseif not attaching then
+              vim.api.nvim_buf_call(buf, function()
+                local binding = vim.fn.maparg(keys, "n", false, true)
+                if binding.buffer == 1 and binding.desc == desc then
+                  vim.keymap.del("n", keys, { buffer = buf })
+                end
+              end)
+            end
           end
 
           map("gd", vim.lsp.buf.definition, "Go to definition")
@@ -166,12 +226,34 @@ return {
           map("<leader>ca", vim.lsp.buf.code_action, "Code action")
           map("<leader>rn", vim.lsp.buf.rename, "Rename")
           map("<leader>d", vim.diagnostic.open_float, "Diagnostics float")
-          local client = vim.lsp.get_client_by_id(event.data.client_id)
-          if client and client:supports_method("textDocument/inlayHint", event.buf) then
-            map("<leader>th", function()
-              vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled({ bufnr = event.buf }), { bufnr = event.buf })
-            end, "Toggle inlay hints")
+          map("<leader>fS", function()
+            require("telescope.builtin").lsp_dynamic_workspace_symbols()
+          end, "Workspace symbols", "workspace/symbol")
+          map("<leader>ci", vim.lsp.buf.incoming_calls, "Incoming calls", "textDocument/prepareCallHierarchy")
+          map("<leader>co", vim.lsp.buf.outgoing_calls, "Outgoing calls", "textDocument/prepareCallHierarchy")
+          map("<leader>cl", vim.lsp.codelens.run, "Run CodeLens action", "textDocument/codeLens")
+          map("<leader>tl", function()
+            local filter = { bufnr = buf }
+            vim.lsp.codelens.enable(not vim.lsp.codelens.is_enabled(filter), filter)
+          end, "Toggle CodeLens in this buffer", "textDocument/codeLens")
+          map("<leader>th", function()
+            local filter = { bufnr = buf }
+            vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled(filter), filter)
+          end, "Toggle inlay hints", "textDocument/inlayHint")
+
+          vim.b[buf].lsp_folds = provider("textDocument/foldingRange") ~= nil
+          if not attaching and vim.b[buf].navic_client_id == id then
+            vim.api.nvim_clear_autocmds({ group = "navic", buffer = buf })
+            require("nvim-navic.lib").clear_buffer_data(buf)
+            vim.b[buf].navic_client_id, vim.b[buf].navic_client_name = nil, nil
           end
+          local symbols = provider("textDocument/documentSymbol")
+          if symbols and symbols.server_capabilities.documentSymbolProvider and not vim.b[buf].navic_client_id then
+            vim.api.nvim_buf_call(buf, function()
+              require("nvim-navic").attach(symbols, buf)
+            end)
+          end
+          setup_windows(buf)
         end,
       })
     end,
