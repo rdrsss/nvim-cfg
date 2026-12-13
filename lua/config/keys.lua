@@ -21,3 +21,13 @@ map("n", "<C-u>", "<C-u>zz", { desc = "Half page up (centered)" })
 -- Move lines in visual mode
 map("x", "J", ":m '>+1<cr>gv=gv", { desc = "Move line down" })
 map("x", "K", ":m '<-2<cr>gv=gv", { desc = "Move line up" })
+
+-- Diagnostics
+map("n", "]e", function()
+  vim.diagnostic.jump({ count = 1, severity = vim.diagnostic.severity.ERROR })
+end, { desc = "Next error" })
+map("n", "[e", function()
+  vim.diagnostic.jump({ count = -1, severity = vim.diagnostic.severity.ERROR })
+end, { desc = "Previous error" })
+map("n", "<leader>xl", vim.diagnostic.setloclist, { desc = "Buffer diagnostics in location list" })
+map("n", "<leader>xq", vim.diagnostic.setqflist, { desc = "All diagnostics in quickfix" })

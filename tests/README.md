@@ -6,9 +6,9 @@ Run `make test-all` from the repository root to run every group even if one fail
 | --- | --- |
 | `make check` | Parse the Lua files, validate lockfile entries and run StyLua in check mode |
 | `make test` | Start the editor, check installed plugin revisions, exercise mappings, snippets, tab focus, highlighting, Git hunks and themes |
-| `make test-integration` | Run external formatters, SQLFluff and language servers against temporary projects |
+| `make test-integration` | Run external formatters, SQLFluff and language servers against temporary projects, then exercise editing and branch review |
 | `make audit` | Check review preferences, API usage, reloading, recovery and documentation |
-| `sh tests/run.sh sql` | Run one group. Valid names are `editor`, `format`, `sql`, `servers` and `audit` |
+| `sh tests/run.sh sql` | Run one group. Valid names are `editor`, `format`, `sql`, `servers`, `editing`, `review` and `audit` |
 
 Use the [normal installation](../README.md#installation) first. The runner uses Neovim, Git, the existing plugin checkouts, compiled parsers and Mason tools. Integration checks also require the system tools listed in the README. Missing tools fail their checks. No additional test framework is required.
 
@@ -17,6 +17,8 @@ Use the [normal installation](../README.md#installation) first. The runner uses 
 Each group starts a fresh headless Neovim process in a temporary working directory. The runner copies the working tree configuration, redirects Neovim state and cache, disables ShaDa, and links to installed dependencies. It suppresses lazy.nvim installs and updates, Mason registry refresh, and parser downloads. The parser test checks both the requested installation list and actual parsing. The bootstrap test runs a separate process with a failing Git stub.
 
 The server group starts real clients in a temporary Git repository. It checks initialization, mappings, clangd launch arguments and TypeScript and Protobuf formatting after the servers are ready. The sqls fixture uses in-memory SQLite. No external database or GitHub account is required. Other groups disable the configured language servers to keep LSP fallback from masking formatter failures.
+
+The editing group checks structural motions, surround editing, per-buffer formatting, unsaved Python and shell diagnostics, and location and quickfix lists. The review group creates a disposable Git repository with diverging branches and checks the tree, hunk bases, and exit behavior.
 
 ## Reading results
 

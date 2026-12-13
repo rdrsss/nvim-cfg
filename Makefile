@@ -8,7 +8,7 @@ check:
 	stylua --check init.lua lua colors tests
 
 test-integration:
-	sh tests/run.sh format sql servers
+	sh tests/run.sh format sql servers editing review
 
 test-all:
 	$(MAKE) -k check test test-integration audit

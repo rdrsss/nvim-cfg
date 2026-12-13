@@ -35,14 +35,15 @@ Everything else — formatters, language runtimes invoked by those formatters, a
 | `zig` | Provides `zig fmt` (invoked by conform's `zigfmt`) and the compiler used by zls |
 | `buf` | Provides `buf_ls`, the Protobuf language server (Mason's package is archived) |
 | `stylua` | Lua formatter |
-| `ruff` | Python formatter / import sorter |
+| `ruff` | Python linting, formatting and import sorting |
+| `shellcheck` | Shell script linting |
 | `sqlfluff` | SQL formatter and linter |
 | `font-jetbrains-mono-nerd-font` | A Nerd Font for icons, including the code block language icons from render-markdown (Homebrew cask) |
 
 Install everything with Homebrew in one shot:
 
 ```sh
-brew install neovim git node tree-sitter-cli gh ripgrep fd llvm go rust zig zls buf stylua ruff sqlfluff
+brew install neovim git node tree-sitter-cli gh ripgrep fd llvm go rust zig zls buf stylua ruff shellcheck sqlfluff
 brew install --cask font-jetbrains-mono-nerd-font
 ```
 
@@ -88,6 +89,8 @@ Run `make test-all` to check the configuration, plugins and installed language t
 
 Supported buffers format before saving with a one-second timeout, extended to three seconds for SQL. `<leader>cf` formats manually and asynchronously. Both use an attached LSP formatter when no configured external formatter is available. This covers JavaScript and TypeScript through ts_ls and Protobuf through buf_ls.
 
+Use `<leader>tf` to toggle automatic formatting for the current buffer. Manual formatting still works while it is disabled. Ruff, ShellCheck and SQLFluff check the buffer on filetype detection, leaving insert mode and saving.
+
 SQLFluff uses the SQL file's directory and filename for both formatting and linting. Put a `.sqlfluff` file in the project root or a subdirectory such as `db/`. For PostgreSQL, the minimal file is
 
 ```ini
@@ -111,6 +114,7 @@ For C++ modules, clangd uses the compilation database at each client's project r
 init.lua                  -- Entry point
 lua/
   config/
+    review.lua            -- Branch comparison and restoration
     options.lua           -- Editor options (tabs, search, UI, etc.)
     keys.lua              -- Global keymaps
     automds.lua           -- Autocommands
@@ -121,12 +125,14 @@ lua/
     colorscheme.lua       -- Colorschemes (kanagawa, rose-pine, catppuccin, gruvbox-material)
     conform.lua           -- Formatting (clang-format, gofmt, stylua, ruff, rustfmt, sqlfluff, zigfmt)
     gitsigns.lua          -- Git hunk signs and actions
-    lint.lua              -- SQL linting via sqlfluff
+    lint.lua              -- SQLFluff, Ruff and ShellCheck
     lsp.lua               -- LSP via Mason + vim.lsp.config (lua_ls, gopls, clangd, rust_analyzer, pyright, sqls, graphql, zls, ts_ls, buf_ls) + inlay hints
     lualine.lua           -- Status line
     neo-tree.lua          -- File explorer
     octo.lua              -- GitHub issues & PRs (:Octo)
     render-markdown.lua   -- In-buffer markdown rendering (:RenderMarkdown)
+    surround.lua          -- Add, replace and remove surrounding pairs
+    textobjects.lua       -- Structural selections and motions
     telescope.lua         -- Fuzzy finder (with fzf-native)
     treesitter.lua        -- Syntax highlighting
     which-key.lua         -- Keymap hints
@@ -161,12 +167,38 @@ Leader key is `<Space>`.
 | `<leader>/` or `<Esc>` | Clear search highlight |
 | `J` / `K` (visual) | Move selected lines down/up |
 
+### Structural editing
+
+| Key | Action |
+|-----|--------|
+| `af` / `if` | Around / inside a function |
+| `ac` / `ic` | Around / inside a class |
+| `aa` / `ia` | Around / inside a parameter or argument |
+| `]m` / `[m` | Next / previous function |
+| `]a` / `[a` | Next / previous parameter |
+| `ysiw)` | Wrap the current word in parentheses |
+| `cs)]` | Replace surrounding parentheses with brackets |
+| `ds]` | Remove surrounding brackets |
+| `S"` (visual) | Wrap the selection in quotes |
+
+Text objects work in Visual mode and with operators. For example, `yif` copies the body of a function. Available objects depend on the language's Treesitter queries.
+
+### Diagnostics
+
+| Key | Action |
+|-----|--------|
+| `]e` / `[e` | Next / previous error, skipping warnings |
+| `<leader>xl` | Current buffer diagnostics in the location list |
+| `<leader>xq` | All known diagnostics in the quickfix list |
+| `:lclose` / `:cclose` | Close the location list / quickfix list |
+
 ### Plugins
 
 | Key | Action |
 |-----|--------|
 | `<leader>e` | Toggle Neo-tree file explorer |
 | `<leader>cf` | Format buffer |
+| `<leader>tf` | Toggle format on save for this buffer |
 
 ### Telescope
 
@@ -205,6 +237,11 @@ Leader key is `<Space>`.
 | `<leader>hr` | Reset hunk |
 | `<leader>hp` | Preview hunk |
 | `<leader>hb` | Toggle current-line blame |
+| `<leader>hv` | Toggle branch review |
+| `<leader>hd` | Preview the current hunk inline, including deletions |
+| `<leader>hw` | Toggle word-level differences |
+
+Use `:BranchReview [ref]` for a [branch-relative review](docs/BRANCH_DIFF_REVIEW.md). The default target is the locally recorded `origin/HEAD`, then local `main` or `master`. Press `<leader>hv` again to leave review. The stage and reset hunk shortcuts are disabled in the reviewed repository until you exit.
 
 ### GitHub (octo.nvim)
 

@@ -4,6 +4,14 @@ return {
   cmd = { "ConformInfo" },
   keys = {
     {
+      "<leader>tf",
+      function()
+        vim.b.disable_autoformat = not vim.b.disable_autoformat
+        vim.notify("Format on save " .. (vim.b.disable_autoformat and "disabled" or "enabled") .. " for this buffer")
+      end,
+      desc = "Toggle format on save",
+    },
+    {
       "<leader>cf",
       function()
         require("conform").format({ async = true, lsp_format = "fallback" })
@@ -31,6 +39,9 @@ return {
       zig = { "zigfmt" },
     },
     format_on_save = function(bufnr)
+      if vim.b[bufnr].disable_autoformat then
+        return
+      end
       local ft = vim.bo[bufnr].filetype
       return {
         timeout_ms = ft == "sql" and 3000 or 1000,

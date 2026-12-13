@@ -29,14 +29,15 @@ Personal Neovim config using lazy.nvim as the plugin manager. Requires Neovim >=
 - **C/C++**: clangd (LSP) + clang-format (formatter) + treesitter
 - **Go**: gopls (LSP) + gofmt (formatter) + treesitter
 - **Lua**: lua_ls (LSP, configured for Neovim API) + stylua (formatter) + treesitter
-- **Python**: pyright (LSP) + ruff_format / ruff_organize_imports (formatter) + treesitter
+- **Python**: pyright (LSP) + ruff_format / ruff_organize_imports (formatter) + ruff (linter) + treesitter
 - **Rust**: rust_analyzer (LSP) + rustfmt (formatter) + treesitter
 - **SQL**: sqls (LSP) + sqlfluff (formatter + linter) + treesitter
 - **GraphQL**: graphql (LSP) + treesitter
 - **Zig**: zls (LSP) + zigfmt (formatter, uses `zig fmt`) + treesitter
 - **TypeScript/JavaScript**: ts_ls (LSP, with inlay hints) + treesitter
 - **Protobuf**: buf_ls (LSP, runs off the system `buf` binary — not Mason) + treesitter (`proto`)
-- **Treesitter-only** (parsers installed, no LSP wired up): vim, vimdoc, bash, json, yaml, html, css
+- **Shell**: ShellCheck (linter for sh and bash) + treesitter
+- **Treesitter-only** (parsers installed, no LSP wired up): vim, vimdoc, json, yaml, html, css
 - **Markdown**: treesitter + render-markdown.nvim (in-buffer rendering, `lua/plugins/render-markdown.lua`); no LSP or formatter
 
 ## Adding a New Language

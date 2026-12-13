@@ -2,7 +2,7 @@
 
 A reading list of things this config does *not* currently include, with enough context to decide whether each is worth adopting. Nothing here is a recommendation to install — these are options.
 
-Original review: 2026-05-17 (Neovim 0.11 baseline). Textobjects example updated 2026-09-30 for this config's Neovim 0.12 baseline.
+Original review: 2026-05-17 (Neovim 0.11 baseline). The configuration now targets Neovim 0.12+.
 
 ---
 
@@ -47,24 +47,6 @@ You already toggle these with `<leader>th`. To enable by default on attach, add 
 
 Ranked roughly by value-for-cost.
 
-### `kylechui/nvim-surround` — surround text objects
-Lets you add, change, and delete surrounding pairs (quotes, brackets, tags). Effectively required for serious editing.
-
-- `ysiw"` — surround inner word with `"`
-- `cs'"` — change `'` to `"`
-- `ds(` — delete surrounding parens
-- visual select + `S"` — surround selection
-
-```lua
-return {
-  "kylechui/nvim-surround",
-  event = "VeryLazy",
-  opts = {},
-}
-```
-
-**Cost**: tiny. **Why install**: muscle memory pays back forever.
-
 ### `folke/flash.nvim` — fast motion
 Replaces `f`/`t`/`/` for big jumps. Press `s`, type 2 characters, jump to any visible match by label.
 
@@ -93,66 +75,6 @@ require("luasnip.loaders.from_vscode").lazy_load()
 ```
 
 **Cost**: tiny. **Why install**: snippets are dead weight without a library.
-
-### `nvim-treesitter/nvim-treesitter-textobjects` — function/class textobjects
-Adds textobjects driven by treesitter parse trees:
-
-- `af` / `if` — around / inside function
-- `ac` / `ic` — around / inside class
-- `aa` / `ia` — around / inside argument
-
-Combine with verbs: `daf` deletes the whole function, `cif` changes its body, `vac` selects the class.
-
-```lua
-return {
-  "nvim-treesitter/nvim-treesitter-textobjects",
-  branch = "main",
-  dependencies = { "nvim-treesitter/nvim-treesitter" },
-  opts = { select = { lookahead = true } },
-  keys = {
-    {
-      "af",
-      function() require("nvim-treesitter-textobjects.select").select_textobject("@function.outer", "textobjects") end,
-      mode = { "x", "o" },
-      desc = "Around function",
-    },
-    {
-      "if",
-      function() require("nvim-treesitter-textobjects.select").select_textobject("@function.inner", "textobjects") end,
-      mode = { "x", "o" },
-      desc = "Inside function",
-    },
-    {
-      "ac",
-      function() require("nvim-treesitter-textobjects.select").select_textobject("@class.outer", "textobjects") end,
-      mode = { "x", "o" },
-      desc = "Around class",
-    },
-    {
-      "ic",
-      function() require("nvim-treesitter-textobjects.select").select_textobject("@class.inner", "textobjects") end,
-      mode = { "x", "o" },
-      desc = "Inside class",
-    },
-    {
-      "aa",
-      function() require("nvim-treesitter-textobjects.select").select_textobject("@parameter.outer", "textobjects") end,
-      mode = { "x", "o" },
-      desc = "Around argument",
-    },
-    {
-      "ia",
-      function() require("nvim-treesitter-textobjects.select").select_textobject("@parameter.inner", "textobjects") end,
-      mode = { "x", "o" },
-      desc = "Inside argument",
-    },
-  },
-}
-```
-
-The `main` branch uses `require("nvim-treesitter-textobjects").setup()` (called by lazy.nvim through `opts`) and explicit select mappings. The old `nvim-treesitter.configs` example is incompatible with this config. See the [upstream configuration](https://github.com/nvim-treesitter/nvim-treesitter-textobjects#text-objects-select). This remains an optional example; the plugin is not installed here.
-
-**Cost**: medium (additional queries and mappings). **Why install**: faster code editing with function, class, and argument textobjects.
 
 ### `lukas-reineke/indent-blankline.nvim` — indent guides
 Vertical lines showing indentation levels. Pure visual aid.
@@ -244,12 +166,6 @@ Skip unless you actively want AI assistance in Neovim. All require an API key or
 
 ---
 
-## Quick "minimal additions" recommendation
+## Already installed
 
-If you want to add just a few things without bloating the config, the highest value-per-line additions are:
-
-1. `nvim-surround` (3 lines)
-2. `friendly-snippets` (1 dep + 1 line)
-3. `flash.nvim` (8 lines)
-
-Each is independently useful and none of them change the rest of the config.
+See the [structural editing mappings](../README.md#structural-editing) for nvim-surround and nvim-treesitter-textobjects. The visual `S` binding belongs to nvim-surround, so choose a different key if experimenting with Flash.
