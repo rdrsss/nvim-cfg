@@ -14,6 +14,7 @@ return {
     vim.g["test#strategy"] = "quickfix"
     vim.g["test#custom_strategies"] = {
       quickfix = function(command)
+        -- TestLast and alternate-file runs can target a different project. Never pass cwd dotenv.
         require("config.project").execute({ vim.o.shell, "-c", command }, vim.fn.getcwd())
       end,
     }

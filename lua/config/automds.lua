@@ -2,7 +2,7 @@ local autocmd = vim.api.nvim_create_autocmd
 local augroup = vim.api.nvim_create_augroup
 
 -- Keep dotenv values and query results out of swap and persistent undo, including new files.
-autocmd({ "BufReadPre", "BufNewFile" }, {
+autocmd({ "BufReadPre", "BufNewFile", "BufFilePost", "BufWritePre", "FileWritePre" }, {
   group = augroup("private_buffers", { clear = true }),
   pattern = { ".env", ".env.*", "*.dbout" },
   callback = function(event)

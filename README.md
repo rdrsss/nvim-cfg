@@ -239,10 +239,10 @@ Save your edits first. Commands run asynchronously on files on disk. A failed co
 | `<leader>bf` | Test the current file or package |
 | `<leader>bs` | Run the suite for the detected test runner |
 | `<leader>bl` | Repeat the last vim-test command |
-| `<leader>bc` | Send SIGTERM to the running command |
+| `<leader>bc` | Send SIGTERM to the command’s process group on Unix |
 | `<leader>bq` | Open the current quickfix list |
 
-Build, run and project test commands use the nearest directory containing a marker below, `.git` or `.nvim.lua`. If none exists, they use the working directory. The first matching row with a command for the requested action wins.
+Build, run and project test commands use the nearest directory containing a marker below, `.git` or `.nvim.lua`. Without a marker, files inside the working directory use that directory. Other files use their own parent directory. Neovim resolves symlinks before choosing a root. The first matching row with a command for the requested action wins.
 
 | Marker | Build | Run | Test |
 |---|---|---|---|
@@ -288,9 +288,9 @@ For Go, use a module with `go.mod`. For Python, install pytest in the project’
 
 Press `<leader>pt` to open a shell at the project root. Use `Ctrl-\ Ctrl-n` to leave terminal input, then `<leader>pt` to hide the split. Opening it again resumes the same shell. Run `exit` to end it.
 
-Neovim disables swap, persistent undo and modelines for `.env`, `.env.*` and `*.dbout` files. Recovery for unsaved edits in these buffers is limited.
+Neovim disables swap, persistent undo and modelines for `.env`, `.env.*` and `*.dbout` files. Protection also applies on rename and first write. It cannot erase earlier history saved under another name. Recovery for unsaved edits in these buffers is limited.
 
-Use `<leader>pe` to load or unload a trusted project root's `.env`. Use one literal `NAME=value` per line. Optional `export`, matching outer quotes and full-line `#` comments are supported. The parser skips shell expansion. Values apply to new project commands, new project shells and HTTP placeholders. Existing shells keep their environment. Neovim's global environment and database connections stay unchanged.
+Use `<leader>pe` to load or unload a trusted project root's `.env`. Use one literal `NAME=value` per line. Optional `export`, matching outer quotes and full-line `#` comments are supported. The parser skips shell expansion. Values apply to new project commands, Go coverage runs, new project shells and HTTP placeholders within that root. vim-test can repeat commands from other projects, so its quickfix runs skip loaded dotenv values. Use `<leader>bt` for a project test command with dotenv values. Existing shells keep their environment. Neovim's global environment and database connections stay unchanged.
 
 ### HTTP requests
 

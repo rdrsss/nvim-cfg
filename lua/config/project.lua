@@ -25,7 +25,14 @@ function M.root()
   end
   local file = vim.api.nvim_buf_get_name(0)
   local start = vim.bo.buftype == "" and file ~= "" and file or vim.fn.getcwd()
-  return vim.fs.root(start, { markers }) or vim.fn.getcwd()
+  -- A markerless sibling must never reuse the cwd's shell or loaded secrets.
+  start = vim.fn.resolve(start)
+  local root = vim.fs.root(start, { markers })
+  if root then
+    return root
+  end
+  local cwd = vim.fn.resolve(vim.fn.getcwd())
+  return vim.fs.relpath(cwd, start) and cwd or vim.fs.dirname(start)
 end
 
 -- Keep project discovery on demand. Never scan the filesystem at startup.
@@ -55,7 +62,11 @@ end
 local environments = {}
 
 function M.env(dir)
-  return environments[dir or M.root()]
+  local root = M.root()
+  if dir and vim.fn.resolve(dir) ~= root then
+    return nil
+  end
+  return environments[root]
 end
 
 function M.toggle_env()
@@ -140,7 +151,8 @@ end
 
 local job
 
-function M.execute(argv, cwd, on_success)
+function M.execute(argv, cwd, opts)
+  opts = opts or {}
   if job then
     return vim.notify("A project command is already running", vim.log.levels.WARN)
   end
@@ -149,7 +161,7 @@ function M.execute(argv, cwd, on_success)
   local ok, process = pcall(
     vim.system,
     argv,
-    { cwd = cwd, env = M.env(cwd), text = true },
+    { cwd = cwd, env = opts.env, text = true, detach = vim.fn.has("unix") == 1 },
     vim.schedule_wrap(function(result)
       job = nil
       local lines = { "Project root: " .. cwd }
@@ -167,8 +179,8 @@ function M.execute(argv, cwd, on_success)
         vim.cmd("botright copen")
       else
         vim.notify(title .. " succeeded")
-        if on_success then
-          on_success()
+        if opts.on_success then
+          opts.on_success()
         end
       end
     end)
@@ -181,7 +193,12 @@ end
 
 function M.stop()
   if job then
-    job:kill("sigterm")
+    -- detach gives this command its own process group on Unix.
+    if vim.fn.has("unix") == 1 then
+      vim.uv.kill(-job.pid, "sigterm")
+    else
+      job:kill("sigterm")
+    end
   end
 end
 
@@ -199,7 +216,7 @@ function M.run(action)
   if vim.fn.executable(argv[1]) == 0 then
     return vim.notify("Missing executable: " .. argv[1], vim.log.levels.ERROR)
   end
-  M.execute(argv, dir)
+  M.execute(argv, dir, { env = M.env(dir) })
 end
 
 local function session_path()

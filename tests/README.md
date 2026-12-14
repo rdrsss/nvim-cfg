@@ -12,7 +12,7 @@ Run `make test-all` from the repository root to run every group even if one fail
 | `make profile` | Measure five headless starts and show the slowest plugin loads |
 | `make test-clean` | Bootstrap an empty Neovim installation, verify the original lockfile, run the suite and profile |
 | `make test-updates` | Try plugin updates in a disposable installation and test the resulting lockfile |
-| `sh tests/run.sh sql` | Run one group. Valid names are `editor`, `format`, `sql`, `servers`, `languages`, `editing`, `review`, `workflows`, `tools`, `debug`, `navigation`, `large`, `intelligence`, `developer`, `experience`, `interactive`, `audit`, `keymaps`, `hardening` and `reliability` |
+| `sh tests/run.sh sql` | Run one group. Valid names are `editor`, `format`, `sql`, `servers`, `languages`, `editing`, `review`, `workflows`, `tools`, `debug`, `navigation`, `large`, `intelligence`, `developer`, `experience`, `interactive`, `isolation`, `audit`, `keymaps`, `hardening` and `reliability` |
 
 Use the [normal installation](../README.md#installation) first. The runner uses Neovim, Git, the existing plugin checkouts, compiled parsers and Mason tools. Integration checks also require the system tools listed in the README. Missing tools fail their checks. No additional test framework is required.
 
@@ -31,6 +31,8 @@ The update check first verifies a locked install, runs lazy.nvim's update in the
 The editor group exercises the real Markdown preview server on loopback, intercepts the browser launch and fetches the page with curl. It checks the updated Markdown source in the temporary workspace. The test does not run browser scripts.
 
 The `keymaps` group compares plugin declarations and direct mappings (including simulated LSP capabilities) against which-key groups and README leader shortcuts. The `hardening` group exercises private buffers and database storage, missing tools, and two projects with concurrent terminals. Its missing curl, command and shell messages are expected.
+
+The `isolation` group covers sensitive renames and writes, sibling projects and symlinks, pytest replay, shell child cancellation and duplicate Go filenames. The `intelligence` group checks mapping cleanup after the last gopls client detaches and preserves a user override.
 
 The `interactive` group uses disposable Go and pytest projects. It checks discovery, runs a passing test, repeats it from another location, runs the file, inspects a failure and repairs it. A marker confirms that a failed-only rerun skips the passing test. Both adapters must stop at a breakpoint and resume. The Go coverage check starts outside the module and verifies report placement and signs.
 

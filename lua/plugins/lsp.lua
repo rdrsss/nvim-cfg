@@ -215,7 +215,7 @@ return {
           -- Both events fire before the client updates its attached buffer list.
           local function provider(method)
             local client = vim.lsp.get_client_by_id(id)
-            if attaching and client and client:supports_method(method, buf) then
+            if attaching and client and (not method or client:supports_method(method, buf)) then
               return client
             end
             for _, other in ipairs(vim.lsp.get_clients({ bufnr = buf, method = method })) do
@@ -226,7 +226,7 @@ return {
           end
 
           local function map(keys, func, desc, method)
-            if not method or provider(method) then
+            if provider(method) then
               if attaching then
                 vim.keymap.set("n", keys, func, { buffer = buf, desc = desc })
               end

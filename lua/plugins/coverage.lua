@@ -11,13 +11,17 @@ return {
         if not root then
           return vim.notify("Open a Go module to run coverage", vim.log.levels.WARN)
         end
-        require("config.project").execute({ "go", "test", "-coverprofile=coverage.out", "./..." }, root, function()
-          if vim.api.nvim_buf_is_valid(buf) and vim.fs.root(buf, "go.mod") == root then
-            vim.api.nvim_buf_call(buf, function()
-              require("coverage").load(true)
-            end)
-          end
-        end)
+        local project = require("config.project")
+        project.execute({ "go", "test", "-coverprofile=coverage.out", "./..." }, root, {
+          env = project.env(root),
+          on_success = function()
+            if vim.api.nvim_buf_is_valid(buf) and vim.fs.root(buf, "go.mod") == root then
+              vim.api.nvim_buf_call(buf, function()
+                require("coverage").load(true)
+              end)
+            end
+          end,
+        })
       end,
       ft = "go",
       desc = "Run Go tests with coverage",
@@ -27,6 +31,27 @@ return {
     { "<leader>vs", "<cmd>CoverageSummary<cr>", desc = "Show coverage summary" },
     { "<leader>vc", "<cmd>CoverageClear<cr>", desc = "Clear coverage signs" },
   },
+  config = function(_, opts)
+    require("coverage").setup(opts)
+    -- The Go parser strips the module prefix. Qualify paths before the
+    -- plugin caches the report and searches open buffers by filename.
+    local go = require("coverage.languages.go")
+    local load = go.load
+    go.load = function(callback)
+      local root = vim.fs.dirname(opts.lang.go.coverage_file())
+      load(function(report)
+        local files = {}
+        for name, data in pairs(report.files) do
+          local path = vim.fs.abspath(vim.fs.joinpath(root, name))
+          if vim.fs.relpath(root, path) then
+            files[path] = data
+          end
+        end
+        report.files = files
+        callback(report)
+      end)
+    end
+  end,
   opts = {
     lang = {
       go = {

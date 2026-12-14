@@ -156,9 +156,17 @@ return function(T)
     assert(found, "symbol not found in other.go")
   end)
 
+  T.test("detaching another client leaves gopls mappings available", function()
+    source()
+    vim.api.nvim_exec_autocmds("LspDetach", { group = "config_lsp", buffer = buf, data = { client_id = -1 } })
+    T.eq("Go to implementation", vim.fn.maparg("gi", "n", false, true).desc)
+    T.eq("Rename", vim.fn.maparg(" rn", "n", false, true).desc)
+  end)
+
   T.test("detaching the last client clears feature keys, breadcrumbs and folds", function()
     source()
     local id = vim.lsp.get_clients({ bufnr = buf, name = "gopls" })[1].id
+    vim.keymap.set("n", "gy", "<nop>", { buffer = buf, desc = "User override" })
     vim.lsp.buf_detach_client(buf, id)
     assert(
       vim.wait(2000, function()
@@ -166,7 +174,11 @@ return function(T)
       end),
       "stale LSP window settings"
     )
-    for _, key in ipairs({ "ci", "co", "fS", "cl", "tl" }) do
+    T.eq("User override", vim.fn.maparg("gy", "n", false, true).desc)
+    for _, key in ipairs({ "gi", "gd", "K" }) do
+      assert(vim.fn.maparg(key, "n", false, true).buffer ~= 1, key)
+    end
+    for _, key in ipairs({ "ci", "co", "fS", "cl", "tl", "ca", "rn", "d" }) do
       assert(not vim.fn.maparg(" " .. key, "n", false, true).lhs, key)
     end
   end)
