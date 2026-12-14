@@ -34,6 +34,9 @@ for suite do
      GOCACHE=$(go env GOCACHE)
      export GOCACHE HOME="$tmp/developer"
    fi
+   if [ "$suite" = interactive ]; then
+     unset VIRTUAL_ENV PYTEST_ADDOPTS PYTHONPATH
+   fi
    if [ "$suite" = languages ]; then
      unset ESLINT_D_ROOT ESLINT_D_MISS ESLINT_USE_FLAT_CONFIG
      export HOME="$tmp/languages"

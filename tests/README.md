@@ -12,7 +12,7 @@ Run `make test-all` from the repository root to run every group even if one fail
 | `make profile` | Measure five headless starts and show the slowest plugin loads |
 | `make test-clean` | Bootstrap an empty Neovim installation, verify the original lockfile, run the suite and profile |
 | `make test-updates` | Try plugin updates in a disposable installation and test the resulting lockfile |
-| `sh tests/run.sh sql` | Run one group. Valid names are `editor`, `format`, `sql`, `servers`, `languages`, `editing`, `review`, `workflows`, `tools`, `debug`, `navigation`, `large`, `intelligence`, `developer`, `experience`, `audit`, `keymaps`, `hardening` and `reliability` |
+| `sh tests/run.sh sql` | Run one group. Valid names are `editor`, `format`, `sql`, `servers`, `languages`, `editing`, `review`, `workflows`, `tools`, `debug`, `navigation`, `large`, `intelligence`, `developer`, `experience`, `interactive`, `audit`, `keymaps`, `hardening` and `reliability` |
 
 Use the [normal installation](../README.md#installation) first. The runner uses Neovim, Git, the existing plugin checkouts, compiled parsers and Mason tools. Integration checks also require the system tools listed in the README. Missing tools fail their checks. No additional test framework is required.
 
@@ -32,6 +32,8 @@ The editor group exercises the real Markdown preview server on loopback, interce
 
 The `keymaps` group compares plugin declarations and direct mappings (including simulated LSP capabilities) against which-key groups and README leader shortcuts. The `hardening` group exercises private buffers and database storage, missing tools, and two projects with concurrent terminals. Its missing curl, command and shell messages are expected.
 
+The `interactive` group uses disposable Go and pytest projects. It checks discovery, runs a passing test, repeats it from another location, runs the file, inspects a failure and repairs it. A marker confirms that a failed-only rerun skips the passing test. Both adapters must stop at a breakpoint and resume. The Go coverage check starts outside the module and verifies report placement and signs.
+
 The `experience` group launches interactive Neovim processes on private pseudo-terminals. It checks startup with and without a filename, dashboard actions, notification history, session restoration, Telescope command and keymap search, and project navigation with unsaved edits.
 
 The `developer` group uses a temporary home and project to exercise environment loading, shell reuse, HTTP requests to a loopback server, SQLite queries and browsing, and Go coverage. It clears inherited database settings and reuses the Go build cache.
@@ -46,7 +48,7 @@ The editing group checks structural motions, surround editing, per-buffer format
 
 The workflows group needs Make, Go and pytest. Its temporary Makefile, Python test and Go test deliberately fail to verify quickfix navigation. The expected command failures appear alongside the passing assertions. The group also checks command overrides, cancellation, session restore and Lua snippets.
 
-The tools group exercises Trouble with synthetic diagnostics. The review group also checks Diffview against the disposable repository. The debug group launches temporary programs through LLDB, Delve, debugpy and the Node debug adapter. It needs the [debug adapters](../README.md#debug-adapters), a Node version with native TypeScript support, Python 3 and local C, C++, Rust, Zig and Go toolchains. Each program must stop on the requested line and resume. Python also exercises step-over.
+The tools group exercises Trouble with synthetic diagnostics. The review group also checks Diffview against the disposable repository. The debug group launches temporary programs through LLDB, Delve, debugpy and the Node debug adapter. It needs the [debug adapters](../README.md#debug-adapters), a Node version with native TypeScript support, Python 3 and local C, C++, Rust, Zig and Go toolchains. Each program must stop on the requested line and resume. Python also exercises step-over and run to cursor. The group checks conditional breakpoints and the breakpoint list.
 
 The navigation group jumps with Flash, verifies a visible context header and types HTML, JSX and TSX tags. It also previews and applies replacements in a temporary project, checking that an identical match outside the project stays unchanged. The large group checks the 2 MiB boundary, recovery settings and normal behavior in the next buffer. The server group verifies that Pyright skips a large Python file.
 

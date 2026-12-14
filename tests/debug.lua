@@ -13,6 +13,22 @@ return function(T)
     T.eq(0, #(bp.get(buf)[buf] or {}))
   end)
 
+  T.test("conditional breakpoint and quickfix listing", function()
+    local input = vim.ui.input
+    vim.ui.input = function(_, callback)
+      callback("value == 1")
+    end
+    vim.api.nvim_feedkeys(" DB", "mx", false)
+    vim.ui.input = input
+    local buf = vim.api.nvim_get_current_buf()
+    T.eq("value == 1", require("dap.breakpoints").get(buf)[buf][1].condition)
+    vim.api.nvim_feedkeys(" Dl", "mx", false)
+    T.eq(buf, vim.fn.getqflist()[1].bufnr)
+    vim.cmd("cclose")
+    require("dap").clear_breakpoints()
+    assert(vim.fn.maparg(" DC", "n", false, true).desc)
+  end)
+
   T.test("debug adapter executables are available", function()
     for _, tool in ipairs({ "xcrun", "debugpy-adapter", "js-debug-adapter", "dlv", "node", "python3" }) do
       T.need(tool)
@@ -21,7 +37,7 @@ return function(T)
   end)
   T.file("go.mod", { "module example.org/debug", "go 1.21" })
   local cases = {
-    { "py", 2, { "value = 1", "value += 2", "print(value)" } },
+    { "py", 2, { "value = 1", "value += 2", "value += 1", "print(value)" } },
     { "js", 2, { "let value = 1;", "value += 2;", "console.log(value);" } },
     { "ts", 2, { "let value: number = 1;", "value += 2;", "console.log(value);" } },
     { "cpp", 3, { "int main() {", "  int value = 1;", "  value += 2;", "  return value == 3 ? 0 : 1;", "}" } },
@@ -73,6 +89,15 @@ return function(T)
             return s and s.current_frame and s.current_frame.line == line + 1
           end, 40),
           "step over failed"
+        )
+        vim.api.nvim_win_set_cursor(0, { 4, 0 })
+        vim.api.nvim_feedkeys(" DC", "mx", false)
+        assert(
+          vim.wait(5000, function()
+            local session = dap.session()
+            return session and session.current_frame and session.current_frame.line == 4
+          end),
+          "run to cursor failed"
         )
       end
       dap.continue()

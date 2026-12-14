@@ -15,6 +15,7 @@ return {
       { "<leader>g", group = "git and GitHub" },
       { "<leader>h", group = "git hunks" },
       { "<leader>m", group = "markdown" },
+      { "<leader>T", group = "interactive tests" },
       { "<leader>t", group = "toggles" },
       { "<leader>x", group = "diagnostics" },
       { "<leader>R", group = "replacement panel" },

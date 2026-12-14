@@ -70,6 +70,8 @@ Skip unless you actively want AI assistance in Neovim. All require an API key or
 
 ## Already installed
 
+[Interactive tests](../README.md#interactive-tests) use Neotest with the Go and pytest adapters. The [debugger](../README.md#debugging) also handles individual tests. Vim-test remains available for quickfix workflows.
+
 [The dashboard and notifications](../README.md#dashboard-and-notifications) use two modules from snacks.nvim. Telescope handles command and keymap discovery and [project navigation](../README.md#project-navigation).
 
 [SQL execution and browsing](../README.md#sql-execution) use vim-dadbod and vim-dadbod-ui. [Test coverage](../README.md#test-coverage) uses nvim-coverage. The [project terminal](../README.md#project-terminal-and-environment) uses Neovim's built-in shell support, and [HTTP requests](../README.md#http-requests) run through curl.

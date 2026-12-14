@@ -140,7 +140,7 @@ end
 
 local job
 
-function M.execute(argv, cwd)
+function M.execute(argv, cwd, on_success)
   if job then
     return vim.notify("A project command is already running", vim.log.levels.WARN)
   end
@@ -167,6 +167,9 @@ function M.execute(argv, cwd)
         vim.cmd("botright copen")
       else
         vim.notify(title .. " succeeded")
+        if on_success then
+          on_success()
+        end
       end
     end)
   )

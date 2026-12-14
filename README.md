@@ -170,6 +170,7 @@ lua/
     lint.lua              -- SQLFluff, Ruff, ShellCheck and eslint_d
     lsp.lua               -- LSP via Mason + vim.lsp.config (lua_ls, gopls, clangd, rust_analyzer, pyright, sqls, graphql, zls, ts_ls, buf_ls, taplo, neocmake, jsonls, yamlls, bashls, marksman) + inlay hints
     lualine.lua           -- Status line
+    neotest.lua           -- Interactive Go and pytest tests, results and debugging
     neo-tree.lua          -- File explorer
     octo.lua              -- GitHub issues & PRs (:Octo)
     mdkite.lua            -- Live Markdown browser preview (:MdKite)
@@ -266,6 +267,23 @@ require("config.project").commands[root] = {
 
 The nearest, file, suite and repeat actions use vim-test's runner detection. Open a test file first and have its runner on PATH. Go file tests run at package scope. The runner accepts one noninteractive command at a time and shows output when it finishes. Use a terminal for interactive programs.
 
+### Interactive tests
+
+Use uppercase `T` for Neotest in Go and pytest projects. Save edits first. Start in the project directory, open a test file and press `<leader>Ts` to discover tests. In the summary, use Enter to expand a node, `r` to run it, `d` to debug, `o` for output, `i` to jump to source and `?` for help.
+
+| Key | Action |
+|-----|--------|
+| `<leader>Ts` | Toggle the interactive test summary |
+| `<leader>Tn` / `<leader>Tf` | Run the nearest test or current test file |
+| `<leader>Td` | Debug the nearest test using Delve or debugpy |
+| `<leader>To` | Open output for the nearest test |
+| `<leader>Tj` / `<leader>Tk` | Jump to the next or previous failed test in the file |
+| `<leader>Tr` | Rerun failed tests in the current file |
+| `<leader>Tl` | Repeat the last Neotest run |
+| `<leader>Tx` | Stop the nearest running test |
+
+For Go, use a module with `go.mod`. For Python, install pytest in the project’s `.venv` or activated virtual environment. Without one, the adapter looks for the interpreter named by the pytest launcher, then falls back to `python3`. Neotest keeps its own results and run history. The existing `<leader>bn`, `<leader>bf`, `<leader>bs` and `<leader>bl` vim-test shortcuts still use quickfix.
+
 ### Project terminal and environment
 
 Press `<leader>pt` to open a shell at the project root. Use `Ctrl-\ Ctrl-n` to leave terminal input, then `<leader>pt` to hide the split. Opening it again resumes the same shell. Run `exit` to end it.
@@ -300,7 +318,9 @@ The database browser stores saved connection URLs as plain text under Neovim’s
 
 ### Test coverage
 
-Start Neovim in the project root and open a source file. Generate a report separately, for example with `go test -coverprofile=coverage.out ./...`. Press `<leader>vl` to load the report, `<leader>vt` to toggle signs, `<leader>vs` for a summary or `<leader>vc` to clear signs. Use `:CoverageLoadLcov path/to/lcov.info` for an explicit LCOV file.
+In a Go buffer, press `<leader>vr` to run `go test -coverprofile=coverage.out ./...` from the nearest module root. This replaces that module’s `coverage.out` and refreshes coverage signs on success. Open the source files you want to inspect before running. The project runner sends failures to quickfix and supports cancellation with `<leader>bc`.
+
+For other languages, generate the report separately and start Neovim in the project root. Press `<leader>vl` to load the report, `<leader>vt` to toggle signs, `<leader>vs` for a summary or `<leader>vc` to clear signs. Use `:CoverageLoadLcov path/to/lcov.info` for an explicit LCOV file.
 
 ### Project navigation
 
@@ -341,6 +361,9 @@ Press `<leader>Db` on an executable line, then `<leader>Dc` to launch. Use upper
 | Key | Action |
 |-----|--------|
 | `<leader>Db` | Toggle a breakpoint |
+| `<leader>DB` | Set a conditional breakpoint |
+| `<leader>Dl` | List breakpoints in quickfix |
+| `<leader>DC` | Run to the cursor while paused |
 | `<leader>Dc` | Start or continue |
 | `<leader>Do` / `<leader>Di` / `<leader>Du` | Step over / into / out |
 | `<leader>Dh` | Inspect the value under the cursor |

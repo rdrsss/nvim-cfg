@@ -10,6 +10,31 @@ return {
     "DapStepOut",
   },
   keys = {
+    {
+      "<leader>DB",
+      function()
+        vim.ui.input({ prompt = "Breakpoint condition: " }, function(condition)
+          if condition and vim.trim(condition) ~= "" then
+            require("dap").set_breakpoint(condition)
+          end
+        end)
+      end,
+      desc = "Set conditional breakpoint",
+    },
+    {
+      "<leader>Dl",
+      function()
+        require("dap").list_breakpoints(true)
+      end,
+      desc = "List breakpoints",
+    },
+    {
+      "<leader>DC",
+      function()
+        require("dap").run_to_cursor()
+      end,
+      desc = "Run to cursor",
+    },
     { "<leader>Dc", "<cmd>DapContinue<cr>", desc = "Start or continue debugging" },
     { "<leader>Db", "<cmd>DapToggleBreakpoint<cr>", desc = "Toggle breakpoint" },
     { "<leader>Do", "<cmd>DapStepOver<cr>", desc = "Step over" },
