@@ -42,7 +42,7 @@ M.commands = {
 }
 
 function M.packages()
-  local packages = { "debugpy", "delve", "js-debug-adapter" }
+  local packages = { "debugpy", "delve", "js-debug-adapter", "prettier", "eslint_d" }
   local mapping = require("mason-lspconfig.mappings").get_mason_map().lspconfig_to_package
   for _, server in ipairs(require("mason-lspconfig.settings").current.ensure_installed) do
     local package_name = assert(mapping[server], "No Mason package for " .. server)

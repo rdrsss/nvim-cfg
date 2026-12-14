@@ -21,6 +21,8 @@ return {
         "neocmake",
         "jsonls",
         "yamlls",
+        "bashls",
+        "marksman",
       },
     },
   },
@@ -37,7 +39,24 @@ return {
         capabilities = require("cmp_nvim_lsp").default_capabilities(),
       })
 
-      vim.lsp.config("jsonls", { settings = { json = { validate = { enable = true } } } })
+      -- nvim-lint already runs ShellCheck on unsaved edits.
+      vim.lsp.config("bashls", { settings = { bashIde = { shellcheckPath = "", shfmt = { path = "" } } } })
+
+      -- Load the catalog only when a relevant server starts.
+      vim.lsp.config("jsonls", {
+        settings = { json = { validate = { enable = true } } },
+        before_init = function(_, config)
+          local json = config.settings.json
+          json.schemas = json.schemas or require("schemastore").json.schemas()
+        end,
+      })
+      vim.lsp.config("yamlls", {
+        settings = { yaml = { validate = true, schemaStore = { enable = false, url = "" } } },
+        before_init = function(_, config)
+          local yaml = config.settings.yaml
+          yaml.schemas = yaml.schemas or require("schemastore").yaml.schemas()
+        end,
+      })
 
       vim.lsp.config("lua_ls", {
         settings = {
@@ -150,6 +169,8 @@ return {
         "neocmake",
         "jsonls",
         "yamlls",
+        "bashls",
+        "marksman",
       })
 
       local group = vim.api.nvim_create_augroup("config_lsp", { clear = true })

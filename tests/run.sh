@@ -34,6 +34,10 @@ for suite do
      GOCACHE=$(go env GOCACHE)
      export GOCACHE HOME="$tmp/developer"
    fi
+   if [ "$suite" = languages ]; then
+     unset ESLINT_D_ROOT ESLINT_D_MISS ESLINT_USE_FLAT_CONFIG
+     export HOME="$tmp/languages"
+   fi
    if [ "$suite" = sql ]; then export HOME="$tmp/sql"; fi
    if [ "$suite" = profile ]; then
      for run in 1 2 3 4 5; do

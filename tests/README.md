@@ -6,13 +6,13 @@ Run `make test-all` from the repository root to run every group even if one fail
 | --- | --- |
 | `make check` | Parse the Lua files, validate lockfile entries and run StyLua, ShellCheck and actionlint |
 | `make test` | Start the editor, check installed plugin revisions, exercise mappings, snippets, tab focus, highlighting, Git hunks and themes |
-| `make test-integration` | Run external formatters, SQLFluff and language servers against temporary projects, then exercise editing, branch review, project workflows, panels, debugging, navigation, large files, code intelligence and developer tools |
+| `make test-integration` | Run external formatters, SQLFluff and language servers against temporary projects, then exercise editing, branch review, project workflows, panels, debugging, navigation, large files, code intelligence, developer tools and interactive startup |
 | `make audit` | Check review preferences, API usage, reloading, recovery, mappings, documentation, sensitive buffers and project isolation |
 | `make health` | Run the reliability group, including the same checks as `:checkhealth config` |
 | `make profile` | Measure five headless starts and show the slowest plugin loads |
 | `make test-clean` | Bootstrap an empty Neovim installation, verify the original lockfile, run the suite and profile |
 | `make test-updates` | Try plugin updates in a disposable installation and test the resulting lockfile |
-| `sh tests/run.sh sql` | Run one group. Valid names are `editor`, `format`, `sql`, `servers`, `editing`, `review`, `workflows`, `tools`, `debug`, `navigation`, `large`, `intelligence`, `developer`, `audit`, `keymaps`, `hardening` and `reliability` |
+| `sh tests/run.sh sql` | Run one group. Valid names are `editor`, `format`, `sql`, `servers`, `languages`, `editing`, `review`, `workflows`, `tools`, `debug`, `navigation`, `large`, `intelligence`, `developer`, `experience`, `audit`, `keymaps`, `hardening` and `reliability` |
 
 Use the [normal installation](../README.md#installation) first. The runner uses Neovim, Git, the existing plugin checkouts, compiled parsers and Mason tools. Integration checks also require the system tools listed in the README. Missing tools fail their checks. No additional test framework is required.
 
@@ -32,11 +32,15 @@ The editor group exercises the real Markdown preview server on loopback, interce
 
 The `keymaps` group compares plugin declarations and direct mappings (including simulated LSP capabilities) against which-key groups and README leader shortcuts. The `hardening` group exercises private buffers and database storage, missing tools, and two projects with concurrent terminals. Its missing curl, command and shell messages are expected.
 
+The `experience` group launches interactive Neovim processes on private pseudo-terminals. It checks startup with and without a filename, dashboard actions, notification history, session restoration, Telescope command and keymap search, and project navigation with unsaved edits.
+
 The `developer` group uses a temporary home and project to exercise environment loading, shell reuse, HTTP requests to a loopback server, SQLite queries and browsing, and Go coverage. It clears inherited database settings and reuses the Go build cache.
 
 Each group starts a fresh headless Neovim process in a temporary working directory. The runner copies the working tree configuration, redirects Neovim state and cache, disables ShaDa, and links to installed dependencies. It suppresses lazy.nvim installs and updates, Mason registry refresh, and parser downloads. The parser test checks both the requested installation list and actual parsing. The bootstrap test runs a separate process with a failing Git stub.
 
-The server group starts real clients in a temporary Git repository. It checks initialization, mappings, clangd launch arguments and TypeScript and Protobuf formatting after the servers are ready. The sqls fixture uses in-memory SQLite. No external database or GitHub account is required. Other groups disable the configured language servers to keep LSP fallback from masking formatter failures.
+The server group starts real clients in a temporary Git repository. It checks initialization, mappings, clangd launch arguments, Markdown link navigation and diagnostics, ShellCheck diagnostics, and TypeScript and Protobuf formatting after the servers are ready. The sqls fixture uses in-memory SQLite. No external database or GitHub account is required. Other groups start with the configured language servers disabled to keep LSP fallback from masking formatter failures.
+
+The languages group runs Prettier and eslint_d in a temporary home, checks nested project configs, and verifies that lint diagnostics respond to unsaved edits. It keeps SchemaStore’s filename associations for `package.json` and GitHub Actions workflows and substitutes a local schema to test both language servers without downloading schemas.
 
 The editing group checks structural motions, surround editing, per-buffer formatting, unsaved Python and shell diagnostics, and location and quickfix lists. The review group creates a disposable Git repository with diverging branches and checks the tree, hunk bases, and exit behavior.
 

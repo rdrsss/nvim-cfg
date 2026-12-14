@@ -34,12 +34,12 @@ Personal Neovim config using lazy.nvim as the plugin manager. Requires Neovim >=
 - **SQL**: sqls (LSP) + sqlfluff (formatter + linter) + treesitter
 - **GraphQL**: graphql (LSP) + treesitter
 - **Zig**: zls (LSP) + zigfmt (formatter, uses `zig fmt`) + treesitter
-- **TypeScript/JavaScript**: ts_ls (LSP, with inlay hints) + treesitter
+- **TypeScript/JavaScript**: ts_ls (LSP, with inlay hints and formatting fallback) + Prettier and eslint_d in configured projects + treesitter
 - **Protobuf**: buf_ls (LSP, runs off the system `buf` binary — not Mason) + treesitter (`proto`)
-- **Shell**: ShellCheck (linter for sh and bash) + treesitter
-- **TOML, CMake, JSON/JSONC and YAML**: taplo, neocmake, jsonls and yamlls respectively + treesitter
+- **Shell**: bashls (LSP) + ShellCheck (linter for sh and bash) + treesitter
+- **TOML, CMake, JSON/JSONC and YAML**: taplo, neocmake, jsonls and yamlls respectively + SchemaStore for JSON and YAML + treesitter
 - **Treesitter-only** (parsers installed, no LSP wired up): vim, vimdoc, html, css
-- **Markdown**: treesitter for source highlighting + mdkite.nvim for browser-only preview (`lua/plugins/mdkite.lua`); no LSP or formatter
+- **Markdown**: marksman (LSP) + treesitter for source highlighting + mdkite.nvim for browser-only preview (`lua/plugins/mdkite.lua`); no formatter
 
 ## Adding a New Language
 

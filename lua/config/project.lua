@@ -28,6 +28,30 @@ function M.root()
   return vim.fs.root(start, { markers }) or vim.fn.getcwd()
 end
 
+-- Keep project discovery on demand. Never scan the filesystem at startup.
+function M.recent()
+  local roots, seen = {}, {}
+  local function add(path)
+    local root = vim.fs.root(path, { markers })
+    if root and not seen[root] then
+      seen[root] = true
+      table.insert(roots, root)
+    end
+  end
+  add(M.root())
+  for _, buf in ipairs(vim.fn.getbufinfo({ buflisted = 1 })) do
+    if vim.bo[buf.bufnr].buftype == "" and vim.fn.filereadable(buf.name) == 1 then
+      add(buf.name)
+    end
+  end
+  for _, path in ipairs(vim.v.oldfiles) do
+    if vim.fn.filereadable(path) == 1 then
+      add(path)
+    end
+  end
+  return roots
+end
+
 local environments = {}
 
 function M.env(dir)
@@ -199,7 +223,9 @@ function M.restore()
     return vim.notify("No session saved for " .. M.root(), vim.log.levels.WARN)
   end
   for _, buf in ipairs(vim.fn.getbufinfo({ bufmodified = 1 })) do
-    if vim.bo[buf.bufnr].buftype ~= "terminal" then
+    local opts = vim.bo[buf.bufnr]
+    -- Drawing the read-only dashboard sets its modified flag.
+    if opts.buftype ~= "terminal" and not (opts.buftype == "nofile" and opts.filetype == "snacks_dashboard") then
       return vim.notify("Save modified buffers before restoring a session", vim.log.levels.WARN)
     end
   end

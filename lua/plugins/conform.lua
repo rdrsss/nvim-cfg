@@ -21,6 +21,7 @@ return {
   },
   opts = {
     formatters = {
+      prettier = { require_cwd = true },
       sqlfluff = {
         args = { "fix", "--stdin-filename", "$FILENAME", "-" },
         cwd = function(_, ctx)
@@ -36,6 +37,10 @@ return {
       python = { "ruff_format", "ruff_organize_imports" },
       rust = { "rustfmt" },
       sql = { "sqlfluff" },
+      javascript = { "prettier" },
+      javascriptreact = { "prettier" },
+      typescript = { "prettier" },
+      typescriptreact = { "prettier" },
       zig = { "zigfmt" },
     },
     format_on_save = function(bufnr)

@@ -7,6 +7,7 @@ return {
       { "<leader>s", group = "SQL" },
       { "<leader>v", group = "coverage" },
       { "<leader>b", group = "build and test" },
+      { "<leader>n", group = "notifications" },
       { "<leader>p", group = "project" },
       { "<leader>c", group = "code" },
       { "<leader>f", group = "find" },

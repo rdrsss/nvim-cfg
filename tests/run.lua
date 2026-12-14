@@ -22,6 +22,8 @@ local T = {
     "neocmake",
     "jsonls",
     "yamlls",
+    "bashls",
+    "marksman",
   },
 }
 

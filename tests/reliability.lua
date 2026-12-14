@@ -30,10 +30,20 @@ return function(T)
     assert(report({ "{" }):find("fixture-lock.json", 1, true))
     T.eq("lazy.nvim differs from lockfile — check :Lazy", report({ vim.json.encode(pins) }))
   end)
-  T.test("headless provisioning covers every configured Mason server and adapter", function()
+  T.test("headless provisioning covers configured Mason servers, adapters and JS tools", function()
     local packages = require("config.tools").packages()
-    T.eq(#T.servers - 2 + 3, #packages)
-    for _, name in ipairs({ "lua-language-server", "json-lsp", "delve", "debugpy", "js-debug-adapter" }) do
+    T.eq(#T.servers - 2 + 5, #packages)
+    for _, name in ipairs({
+      "lua-language-server",
+      "json-lsp",
+      "delve",
+      "debugpy",
+      "js-debug-adapter",
+      "prettier",
+      "eslint_d",
+      "marksman",
+      "bash-language-server",
+    }) do
       assert(vim.list_contains(packages, name), name)
     end
     T.eq({}, require("config.tools").missing(packages))

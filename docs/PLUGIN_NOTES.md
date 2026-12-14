@@ -32,9 +32,6 @@ You already toggle these with `<leader>th`. To enable by default on attach, add 
 ### `folke/noice.nvim` — cmdline / messages / popups overhaul
 Replaces the bottom-of-screen cmdline with a floating prompt, routes `:messages` and notifications through a nicer UI. Some people love it; some hit weird edge cases with plugins that print to the cmdline. Try cautiously.
 
-### Dashboard / start screen
-Options: `folke/snacks.nvim` (dashboard module), `goolord/alpha-nvim`, `nvimdev/dashboard-nvim`. Pure aesthetic.
-
 ### `numToStr/Comment.nvim` / `echasnovski/mini.comment`
 **Skip** — Neovim 0.10's built-in `gcc` / `gc{motion}` covers this.
 
@@ -52,11 +49,6 @@ nvim-cmp's original author archived their personal config in mid-2024 and the pr
 - Simpler config
 
 Migration is non-trivial but mechanical. Not urgent — nvim-cmp still works fine and is actively patched. If/when you decide to refactor completion, blink is the destination.
-
-### `folke/snacks.nvim` — bundled "small utilities" plugin
-Folke (lazy.nvim author) bundled many small features into one plugin: dashboard, statuscolumn, picker (telescope-alternative), indent guides, notifier, bufdelete, git utilities, scratch buffers, terminal toggles, big-file handling, lazygit integration, etc.
-
-Some configs replace half a dozen plugins with snacks. Not for you if you prefer one-plugin-per-purpose, but worth knowing about because *a lot* of community configs are converging on it.
 
 ### `ibhagwan/fzf-lua` — telescope alternative
 Faster, fewer abstractions, uses fzf directly. If you ever hit performance issues with telescope on large repos, fzf-lua is the standard escape hatch. Otherwise telescope is fine.
@@ -77,6 +69,8 @@ Skip unless you actively want AI assistance in Neovim. All require an API key or
 ---
 
 ## Already installed
+
+[The dashboard and notifications](../README.md#dashboard-and-notifications) use two modules from snacks.nvim. Telescope handles command and keymap discovery and [project navigation](../README.md#project-navigation).
 
 [SQL execution and browsing](../README.md#sql-execution) use vim-dadbod and vim-dadbod-ui. [Test coverage](../README.md#test-coverage) uses nvim-coverage. The [project terminal](../README.md#project-terminal-and-environment) uses Neovim's built-in shell support, and [HTTP requests](../README.md#http-requests) run through curl.
 

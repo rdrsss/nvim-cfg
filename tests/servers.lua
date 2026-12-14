@@ -20,11 +20,14 @@ return function(T)
   T.file("tsconfig.json", { "{}" })
   T.file("build/compile_commands.json", { "[]" })
   assert(vim.uv.fs_symlink("build/compile_commands.json", "compile_commands.json"))
+  T.file("target.md", { "# Target" })
   local cases = {
     { "toml", "taplo", "taplo" },
     { "cmake", "neocmake", "neocmakelsp" },
     { "json", "jsonls", "vscode-json-language-server" },
     { "yaml", "yamlls", "yaml-language-server" },
+    { "sh", "bashls", "bash-language-server", "#!/bin/bash\necho $foo" },
+    { "md", "marksman", "marksman", "# Title\n\n[Target](target.md)" },
     { "cpp", "clangd", "/opt/homebrew/opt/llvm/bin/clangd" },
     { "go", "gopls", "gopls" },
     { "lua", "lua_ls", "lua-language-server" },
@@ -103,6 +106,44 @@ return function(T)
     end)
   end
   vim.lsp.rpc.start = start
+  T.test("bashls leaves ShellCheck diagnostics to nvim-lint", function()
+    T.eq("", clients.bashls.settings.bashIde.shellcheckPath)
+    T.eq("", clients.bashls.settings.bashIde.shfmt.path)
+    local function warnings()
+      return vim.tbl_filter(function(d)
+        return tostring(d.code):match("2086")
+      end, vim.diagnostic.get(buffers.bashls))
+    end
+    assert(vim.wait(4000, function()
+      return #warnings() > 0
+    end))
+    T.eq(1, #warnings())
+  end)
+  T.test("Marksman resolves Markdown links without enabling preview", function()
+    local buf = buffers.marksman
+    vim.api.nvim_set_current_buf(buf)
+    local reply = clients.marksman:request_sync("textDocument/definition", {
+      textDocument = { uri = vim.uri_from_bufnr(buf) },
+      position = { line = 2, character = 11 },
+    }, 5000, buf)
+    assert(reply and vim.inspect(reply.result):find("/target.md", 1, true), vim.inspect(reply))
+    vim.api.nvim_buf_set_lines(buf, 2, 3, false, { "[Missing](absent.md)" })
+    assert(
+      vim.wait(5000, function()
+        return #vim.diagnostic.get(buf, { lnum = 2 }) > 0
+      end),
+      "missing link diagnostic"
+    )
+    vim.api.nvim_buf_set_lines(buf, 2, 3, false, { "[Target](target.md)" })
+    assert(
+      vim.wait(5000, function()
+        return #vim.diagnostic.get(buf, { lnum = 2 }) == 0
+      end),
+      "stale link diagnostic"
+    )
+    T.eq(0, vim.wo.conceallevel)
+    assert(not package.loaded.mdkite)
+  end)
   T.test("clangd uses Homebrew LLVM and resolved compilation database", function()
     assert(clients.clangd and clang_command, "missing clangd launch")
     T.eq("/opt/homebrew/opt/llvm/bin/clangd", clang_command[1])

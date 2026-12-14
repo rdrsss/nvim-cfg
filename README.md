@@ -11,7 +11,7 @@ This is my personal setup for **Apple Silicon macOS with Homebrew**. Other platf
 
 ### System dependencies
 
-Mason installs lua_ls, gopls, rust_analyzer, pyright, sqls, graphql, zls, ts_ls, taplo, neocmake, jsonls and yamlls. The explicit list in `lua/plugins/lsp.lua` controls which servers Neovim enables.
+Mason installs lua_ls, gopls, rust_analyzer, pyright, sqls, graphql, zls, ts_ls, taplo, neocmake, jsonls, yamlls, bashls and marksman. The explicit list in `lua/plugins/lsp.lua` controls which servers Neovim enables.
 
 - **Zig** uses `/opt/homebrew/bin/zls` when available, with Mason as a fallback. Keep ZLS and Zig on the same major and minor version.
 - **C/C++** uses Homebrew LLVM's `/opt/homebrew/opt/llvm/bin/clangd` to match the local compiler and avoid C++20 module PCM compatibility issues.
@@ -85,11 +85,15 @@ make provision
 make health
 ```
 
-`make provision` runs in the installed config directory, including a symlinked checkout. It waits for plugin installation, Treesitter parsers, Mason language servers and debug adapters. Repeating it skips installed packages. A fresh install checks out the lazy.nvim revision in `lazy-lock.json`. The lockfile covers Neovim plugins. Mason and Homebrew use their current package versions.
+`make provision` runs in the installed config directory, including a symlinked checkout. It waits for plugin installation, Treesitter parsers, Mason language servers, Prettier, eslint_d and debug adapters. Repeating it skips installed packages. A fresh install checks out the lazy.nvim revision in `lazy-lock.json`. The lockfile covers Neovim plugins. Mason and Homebrew use their current package versions.
 
 You can also start Neovim interactively to bootstrap plugins, parsers and language servers. Run `:checkhealth config` for a combined report on executables, Mason packages, parsers and plugin revisions.
 
 Parser and LSP installation may take a moment on the first launch. Use `:checkhealth nvim-treesitter`, `:checkhealth mason`, `:Mason`, and `:ConformInfo` to inspect setup problems.
+
+### JavaScript and TypeScript tools
+
+If you skipped `make provision`, run `:MasonInstall prettier eslint_d`. Install any project-specific ESLint parsers, plugins and shared configurations through the project’s package manager.
 
 ### Debug adapters
 
@@ -103,7 +107,13 @@ Run `make test-all` to check the configuration, plugins and installed language t
 
 Supported buffers format before saving with a one-second timeout, extended to three seconds for SQL. `<leader>cf` formats manually and asynchronously. Both use an attached LSP formatter when no configured external formatter is available. This covers JavaScript and TypeScript through ts_ls and Protobuf through buf_ls.
 
-Use `<leader>tf` to toggle automatic formatting for the current buffer. Manual formatting still works while it is disabled. Ruff, ShellCheck and SQLFluff check the buffer on filetype detection, leaving insert mode and saving.
+Use `<leader>tf` to toggle automatic formatting for the current buffer. Manual formatting still works while it is disabled. Ruff, ShellCheck, SQLFluff and ESLint check applicable buffers on filetype detection, leaving insert mode and saving.
+
+For JavaScript, TypeScript, JSX and TSX, Conform uses Prettier when it finds a Prettier config or a `prettier` field in `package.json`. It prefers a project-local executable. Without a config, formatting falls back to `ts_ls`. ESLint runs through `eslint_d` from the directory containing the nearest `eslint.config.{js,mjs,cjs,ts,mts,cts}`. Legacy `.eslintrc` files alone do not activate linting. Configure a TypeScript parser in the project for TypeScript syntax. Only open trusted projects with these tools enabled because JavaScript configuration files can execute code.
+
+Bash Language Server provides navigation and completion for `sh` and `bash`. ShellCheck runs through nvim-lint only. Shell scripts keep their formatting on save.
+
+For JSON, JSONC and YAML, SchemaStore supplies filename associations such as `package.json` and GitHub Actions workflows. The catalog loads when a JSON or YAML server starts. The servers may need network access to fetch schema contents. You can also specify a schema with a JSON `$schema` field or a YAML `# yaml-language-server: $schema=./schema.json` comment.
 
 SQLFluff uses the SQL file's directory and filename for both formatting and linting. Put a `.sqlfluff` file in the project root or a subdirectory such as `db/`. For PostgreSQL, the minimal file is
 
@@ -147,7 +157,7 @@ lua/
     breadcrumbs.lua       -- LSP symbol path in the winbar (nvim-navic)
     cmp.lua               -- Completion (nvim-cmp + LuaSnip + friendly-snippets)
     colorscheme.lua       -- Colorschemes (kanagawa, rose-pine, catppuccin, gruvbox-material)
-    conform.lua           -- Formatting (clang-format, gofmt, stylua, ruff, rustfmt, sqlfluff, zigfmt)
+    conform.lua           -- Formatting (clang-format, gofmt, stylua, ruff, rustfmt, sqlfluff, zigfmt, prettier)
     context.lua           -- Sticky Treesitter scope headers
     coverage.lua          -- Coverage signs and summary
     dap.lua               -- Debug adapters, breakpoints, stepping and inspection
@@ -157,13 +167,15 @@ lua/
     flash.lua             -- Visible text jumps
     gitsigns.lua          -- Git hunk signs and actions
     indent.lua            -- Buffer-local indentation guides (ibl)
-    lint.lua              -- SQLFluff, Ruff and ShellCheck
-    lsp.lua               -- LSP via Mason + vim.lsp.config (lua_ls, gopls, clangd, rust_analyzer, pyright, sqls, graphql, zls, ts_ls, buf_ls, taplo, neocmake, jsonls, yamlls) + inlay hints
+    lint.lua              -- SQLFluff, Ruff, ShellCheck and eslint_d
+    lsp.lua               -- LSP via Mason + vim.lsp.config (lua_ls, gopls, clangd, rust_analyzer, pyright, sqls, graphql, zls, ts_ls, buf_ls, taplo, neocmake, jsonls, yamlls, bashls, marksman) + inlay hints
     lualine.lua           -- Status line
     neo-tree.lua          -- File explorer
     octo.lua              -- GitHub issues & PRs (:Octo)
     mdkite.lua            -- Live Markdown browser preview (:MdKite)
     replace.lua           -- Project search and replace with grug-far
+    schemastore.lua       -- JSON and YAML schema catalog
+    snacks.lua            -- Startup dashboard and notifications
     surround.lua          -- Add, replace and remove surrounding pairs
     test.lua              -- vim-test runners and quickfix output
     textobjects.lua       -- Structural selections and motions
@@ -191,6 +203,12 @@ The gruvbox-material variants are custom `colors/` files that set the background
 ## Keymaps
 
 Leader key is `<Space>`.
+
+### Dashboard and notifications
+
+Start `nvim` without a file to see the dashboard. Its single-key actions are available only on that screen. Press `f` to find files, `n` for a new file, `r` for recent files, `p` for recent projects or `s` to restore the startup project's saved session. Use `c` for commands, `k` for keymaps and `q` to quit.
+
+Interactive notifications appear briefly. Use `<leader>nh` to open or close notification history and `<leader>nd` to dismiss visible notifications. History lasts for the current editor session. Headless commands keep the standard message output.
 
 ### General
 
@@ -284,6 +302,16 @@ The database browser stores saved connection URLs as plain text under Neovim’s
 
 Start Neovim in the project root and open a source file. Generate a report separately, for example with `go test -coverprofile=coverage.out ./...`. Press `<leader>vl` to load the report, `<leader>vt` to toggle signs, `<leader>vs` for a summary or `<leader>vc` to clear signs. Use `:CoverageLoadLcov path/to/lcov.info` for an explicit LCOV file.
 
+### Project navigation
+
+| Key | Action |
+|-----|--------|
+| `<leader>pp` | Pick a recent project, then find a file in it |
+| `<leader>pf` | Find files under the current project root |
+| `<leader>pg` | Search text under the current project root |
+
+Recent projects come from the current root, open files and Neovim’s recent file list. The picker skips missing files and folders without project markers. These searches keep the editor’s working directory unchanged. Use `<leader>ff` and `<leader>fg` for searches from the working directory.
+
 ### Project sessions
 
 `<leader>ps` saves the current editor layout, including listed buffers, splits and tabs, under the detected project root's key in Neovim's state directory. Saving again replaces that snapshot. Session files do not store unsaved text. From the same project, press `<leader>pr` to restore it. Restoration stops for unsaved edits. Running terminal jobs can stay open.
@@ -350,6 +378,8 @@ The Trouble panel updates while you edit and stays open when the last issue clea
 
 | Key | Action |
 |-----|--------|
+| `<leader>fc` | Search user and plugin commands |
+| `<leader>fk` | Search global and buffer-local mappings |
 | `<leader>ff` | Find files |
 | `<leader>fg` | Live grep |
 | `<leader>fw` | Search word under cursor |
@@ -450,6 +480,8 @@ Use `:DiffviewOpen origin/main...HEAD` to compare committed changes from a merge
 | `<leader>mp` | Start the live browser preview or stop its server |
 | `<leader>mr` | Refresh the preview from the current buffer |
 
+Marksman checks links and provides navigation in the source buffer. Use `gd` on a Markdown link to follow it.
+
 Run `:MdKite start` to open the preview in your default browser. Edits refresh automatically. Use `:MdKite stop` to stop serving. Each Neovim process uses its own loopback port and temporary workspace. Raw HTML is disabled.
 
 ### Completion (insert mode)
@@ -474,12 +506,12 @@ LuaSnip loads friendly-snippets on demand. For example, type `req` in Lua and se
 | Python | pyright | ruff | yes | -- |
 | Zig | zls | zigfmt (`zig fmt`) | yes | -- |
 | GraphQL | graphql | -- | yes | -- |
-| JS/TS (including JSX/TSX) | ts_ls | ts_ls (fallback) | yes | yes |
+| JS/TS (including JSX/TSX) | ts_ls | Prettier with project config, ts_ls fallback | yes | yes |
 | Protobuf | buf_ls (system `buf`) | buf_ls (fallback) | yes | -- |
 | HTML/CSS | -- | -- | yes | -- |
-| Bash | -- | -- | yes | -- |
+| Bash / sh | bashls | -- | yes | -- |
 | JSON / JSONC | jsonls | jsonls (fallback) | yes | -- |
 | YAML | yamlls | yamlls (fallback) | yes | -- |
 | TOML | taplo | taplo (fallback) | yes | -- |
 | CMake | neocmake | LSP when available | yes | -- |
-| Markdown | -- | -- | yes | -- |
+| Markdown | marksman | -- | yes | -- |
