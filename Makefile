@@ -19,7 +19,7 @@ test-all:
 audit:
 	sh tests/run.sh audit keymaps hardening
 
-.PHONY: deps provision health profile test-clean test-updates
+.PHONY: deps provision health profile test-clean test-compat test-updates
 deps: export PATH := /opt/homebrew/opt/llvm/bin:$(PATH)
 
 deps:
@@ -38,6 +38,9 @@ profile:
 
 test-clean:
 	sh tests/clean.sh locked
+
+test-compat:
+	sh tests/clean.sh compat
 
 test-updates:
 	sh tests/clean.sh updates

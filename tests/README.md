@@ -11,6 +11,7 @@ Run `make test-all` from the repository root to run every group even if one fail
 | `make health` | Run the reliability group, including the same checks as `:checkhealth config` |
 | `make profile` | Measure five headless starts and show the slowest plugin loads |
 | `make test-clean` | Bootstrap an empty Neovim installation, verify the original lockfile, run the suite and profile |
+| `make test-compat` | Verify official Apple Silicon downloads, provision on 0.12.7, run editor checks on 0.12.0, then run the full suite and profile on 0.12.7 |
 | `make test-updates` | Try plugin updates in a disposable installation and test the resulting lockfile |
 | `sh tests/run.sh sql` | Run one group. Valid names are `editor`, `format`, `sql`, `servers`, `languages`, `editing`, `review`, `workflows`, `tools`, `debug`, `navigation`, `large`, `intelligence`, `developer`, `experience`, `interactive`, `isolation`, `audit`, `keymaps`, `hardening` and `reliability` |
 
@@ -18,9 +19,11 @@ Use the [normal installation](../README.md#installation) first. The runner uses 
 
 ## Continuous integration and updates
 
-The [Neovim workflow](../.github/workflows/neovim.yml) runs `make deps` and `make test-clean` on macOS for pushes and pull requests. Every Monday at 09:17 UTC it runs the update check. Manual runs can select either mode. The workflow has read-only repository access.
+The [Neovim workflow](../.github/workflows/neovim.yml) runs two macOS jobs for pushes and pull requests. Each runs `make deps`, followed by either `make test-clean` with the installed Neovim or `make test-compat` with the pinned minimum versions. Both jobs use the repository lockfile. Every Monday at 09:17 UTC it runs the update check. Manual runs can select either mode. The workflow has read-only repository access.
 
-Both network targets copy the config, lockfile and tests into temporary XDG directories. Start with `make deps` and the [LLVM PATH setup](../README.md#system-dependencies). System tools, HOME and language package caches are shared. Plugins and tool installers run with your user permissions, so only run these targets on code you trust.
+The compatibility job verifies the SHA-256 digest of each release archive before extraction. It shares the disposable plugins, parsers and Mason tools between the two editors. The older editor runs only `make test` because the locked nvim-dap requires 0.12.7. Updating a minimum version requires updating its release digest in `tests/clean.sh`.
+
+All three network targets copy the config, lockfile and tests into temporary XDG directories. Start with `make deps` and the [LLVM PATH setup](../README.md#system-dependencies). System tools, HOME and language package caches are shared. Plugins and tool installers run with your user permissions, so only run these targets on code you trust.
 
 The update check first verifies a locked install, runs lazy.nvim's update in the copy, prints the lockfile diff, then rebuilds parsers and tests the candidate versions. It deletes the temporary copy on exit. To adopt a passing update, apply the selected revisions locally and run `make test-all` again before committing. Upstream branches may have moved since the check.
 

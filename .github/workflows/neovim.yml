@@ -16,6 +16,10 @@ permissions:
 
 jobs:
   test:
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJSON((github.event_name == 'schedule' || inputs.updates) && '["test-updates"]' || '["test-clean","test-compat"]') }}
     runs-on: macos-15
     timeout-minutes: 40
     steps:
@@ -26,9 +30,5 @@ jobs:
         run: |
           echo "/opt/homebrew/opt/llvm/bin" >> "$GITHUB_PATH"
           make deps
-      - name: Check locked installation
-        if: github.event_name != 'schedule' && !inputs.updates
-        run: make test-clean
-      - name: Test upstream plugin updates
-        if: github.event_name == 'schedule' || inputs.updates
-        run: make test-updates
+      - name: Run ${{ matrix.target }}
+        run: make ${{ matrix.target }}

@@ -4,7 +4,7 @@ Guidelines for working on this Neovim configuration.
 
 ## Project Overview
 
-Personal Neovim config using lazy.nvim as the plugin manager. Requires Neovim >= 0.12. All config is in Lua.
+Personal Neovim config using lazy.nvim as the plugin manager. Requires Neovim >= 0.12 for editing and >= 0.12.7 for debugging and the full test suite. All config is in Lua.
 
 ## Structure
 
@@ -22,7 +22,7 @@ Personal Neovim config using lazy.nvim as the plugin manager. Requires Neovim >=
 - **LSP servers** use the Neovim 0.11 API (`vim.lsp.config` / `vim.lsp.enable`). Mason handles installation (`ensure_installed`), server configuration is done directly with `vim.lsp.config()` in `lua/plugins/lsp.lua`.
 - **Formatters** are managed by conform.nvim in `lua/plugins/conform.lua`. Add new formatters to `formatters_by_ft`.
 - **Linters** are managed by nvim-lint in `lua/plugins/lint.lua`. Add new linters to `linters_by_ft`.
-- **Treesitter parsers**: Add new languages to the `install()` call in `lua/plugins/treesitter.lua`.
+- **Treesitter parsers**: Add new languages to `tools.parsers` in `lua/plugins/treesitter.lua`.
 
 ## Current Language Support
 
@@ -46,17 +46,21 @@ Personal Neovim config using lazy.nvim as the plugin manager. Requires Neovim >=
 1. Add the LSP server to `ensure_installed` in `lua/plugins/lsp.lua` (mason-lspconfig spec)
 2. Add `vim.lsp.config("server", { ... })` if the server needs custom settings
 3. Add the server name to the `vim.lsp.enable()` call
-4. Add the treesitter parser to the `install()` call in `lua/plugins/treesitter.lua`
+4. Add the treesitter parser to `tools.parsers` in `lua/plugins/treesitter.lua`
 5. Add a formatter to `formatters_by_ft` in `lua/plugins/conform.lua` if needed
 6. Add a linter to `linters_by_ft` in `lua/plugins/lint.lua` if needed
 
 ## Important: Use Current APIs
 
-This config targets Neovim >= 0.12 and uses latest plugin versions. Do NOT use deprecated or removed APIs:
+This config targets Neovim >= 0.12 and pins plugin revisions in `lazy-lock.json`. Do NOT use deprecated or removed APIs:
 
 - **nvim-treesitter**: The `require("nvim-treesitter.configs").setup()` module no longer exists. The plugin only handles parser installation now. Use `vim.treesitter.start()` for highlighting (built into Neovim).
 - **LSP**: Use `vim.lsp.config()` / `vim.lsp.enable()`, NOT the old `lspconfig[server].setup()` pattern.
 - **General rule**: When in doubt, read the existing config files first to see which APIs are already in use. Do not assume pre-0.11 patterns.
+
+## Validation
+
+Run `make test-all` for local regression checks. On Apple Silicon macOS, use `make test-clean` for a fresh locked installation and `make test-compat` for both minimum versions. See `tests/README.md` for dependencies and isolated test groups.
 
 ## Style
 

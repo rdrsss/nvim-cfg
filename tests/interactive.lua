@@ -10,6 +10,33 @@ return function(T)
       assert(vim.fn.maparg(" " .. key, "n", false, true).desc, key)
     end
   end)
+  -- The state consumer counts streamed Go results before output is final.
+  -- Observe completion separately so the next keypress cannot race the runner.
+  local finished = false
+  local spec = require("lazy.core.config").plugins.neotest
+  local options = spec.opts
+  spec.opts = function(...)
+    local opts = options(...)
+    opts.consumers.fixture = function(client)
+      client.listeners.results = function(_, _, partial)
+        if not partial then
+          finished = true
+        end
+      end
+    end
+    return opts
+  end
+  local function run(key)
+    finished = false
+    press(key)
+    assert(
+      vim.wait(45000, function()
+        return finished
+      end),
+      "no final results for " .. key
+    )
+  end
+
   local go = T.cwd .. "/go"
   T.file(go .. "/go.mod", { "module example.org/interactive", "go 1.21" })
   T.file(go .. "/sample.go", { "package sample", "func One() int { return 1 }", "func Two() int { return 2 }" })
@@ -83,13 +110,13 @@ return function(T)
       press("Ts")
       vim.api.nvim_set_current_buf(buf)
       vim.api.nvim_win_set_cursor(0, { pass, 0 })
-      press("Tn")
+      run("Tn")
       wait_for("passed", 1)
       T.eq(0, counts().failed)
       T.eq(1, vim.fn.filereadable("passed"))
       vim.fn.delete("passed")
       vim.api.nvim_win_set_cursor(0, { fail, 0 })
-      press("Tl")
+      run("Tl")
       assert(
         vim.wait(10000, function()
           return vim.fn.filereadable("passed") == 1 and counts().running == 0
@@ -97,27 +124,29 @@ return function(T)
         "repeat did not run the previous test"
       )
       vim.api.nvim_win_set_cursor(0, { pass, 0 })
-      press("Tf")
+      run("Tf")
       wait_for("failed", 1)
       press("Tj")
       assert(vim.wait(2000, function()
         return vim.fn.line(".") == fail
       end))
       press("To")
-      assert(
-        vim.wait(2000, function()
-          for _, win in ipairs(vim.api.nvim_list_wins()) do
-            local b = vim.api.nvim_win_get_buf(win)
-            if
-              b ~= buf and table.concat(vim.api.nvim_buf_get_lines(b, 0, -1, false)):find("broken fixture", 1, true)
-            then
-              vim.api.nvim_win_close(win, true)
-              return true
-            end
+      -- Neotest renders asynchronously in a terminal float. Always close
+      -- the float before DAP starts, even if its contents are wrong.
+      local output
+      local found = vim.wait(5000, function()
+        for _, win in ipairs(vim.api.nvim_list_wins()) do
+          local b = vim.api.nvim_win_get_buf(win)
+          if vim.bo[b].filetype == "neotest-output" then
+            output = win
+            return table.concat(vim.api.nvim_buf_get_lines(b, 0, -1, false)):find("broken fixture", 1, true) ~= nil
           end
-        end),
-        "no failure output"
-      )
+        end
+      end)
+      if output and vim.api.nvim_win_is_valid(output) then
+        vim.api.nvim_win_close(output, true)
+      end
+      assert(found, "no failure output " .. vim.fn.execute("messages"))
       vim.fn.delete("passed")
       vim.api.nvim_set_current_buf(buf)
       vim.api.nvim_buf_set_lines(
@@ -129,7 +158,7 @@ return function(T)
       )
       vim.b.disable_autoformat = true
       vim.cmd("silent write")
-      press("Tr")
+      run("Tr")
       wait_for("passed", 2)
       T.eq(0, counts().failed)
       T.eq(0, vim.fn.filereadable("passed"))
@@ -191,7 +220,10 @@ return function(T)
   end)
   T.test("Go coverage runs the suite and displays fresh signs", function()
     vim.api.nvim_set_current_dir(T.cwd)
-    vim.cmd("edit go/sample.go")
+    -- Keep coverage independent of the intentional failure in the rerun test.
+    T.file("coverage/go.mod", { "module example.org/coverage", "go 1.21" })
+    T.file("coverage/sample_test.go", { "package sample", 'import "testing"', "func TestOne(t *testing.T) { One() }" })
+    T.open("coverage/sample.go", vim.fn.readfile("go/sample.go"))
     local buf = vim.api.nvim_get_current_buf()
     press("vr")
     assert(
@@ -202,7 +234,7 @@ return function(T)
     )
     T.eq(T.cwd, vim.fn.getcwd())
     T.eq(0, vim.fn.filereadable("coverage.out"))
-    T.eq(1, vim.fn.filereadable("go/coverage.out"))
+    T.eq(1, vim.fn.filereadable("coverage/coverage.out"))
     T.eq("coverage_covered", vim.fn.sign_getplaced(buf, { group = "coverage" })[1].signs[1].name)
   end)
 end

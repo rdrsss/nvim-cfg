@@ -101,7 +101,7 @@ If you skipped `make provision`, run `:MasonInstall delve debugpy js-debug-adapt
 
 ## Testing
 
-Run `make test-all` to check the configuration, plugins and installed language tools. Use `make test-clean` for a fresh install and `make test-updates` to try newer plugins without changing your checkout. Both download dependencies and run the suite in temporary directories. Use `make profile` to measure local startup. See the [test guide](tests/README.md) for CI behavior, isolation and prerequisites.
+Run `make test-all` to check the configuration, plugins and installed language tools. Use `make test-clean` for a fresh install with your current Neovim. Use `make test-compat` to check the editor on 0.12.0 and the full suite on 0.12.7. Use `make test-updates` to try newer plugins. All three download dependencies into temporary directories. Use `make profile` to measure local startup. See the [test guide](tests/README.md) for CI behavior, isolation and prerequisites.
 
 ## Editing behavior
 

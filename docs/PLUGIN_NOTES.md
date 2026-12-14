@@ -2,7 +2,7 @@
 
 A reading list of things this config does *not* currently include, with enough context to decide whether each is worth adopting. Nothing here is a recommendation to install — these are options.
 
-Original review: 2026-05-17 (Neovim 0.11 baseline). The configuration now targets Neovim 0.12+.
+Original review: 2026-05-17 (Neovim 0.11 baseline). Editing requires Neovim 0.12 or later. Debugging and the full test suite require 0.12.7 or later.
 
 ---
 
