@@ -24,10 +24,10 @@ return {
     -- Tie each daemon to this editor and let it resolve the project's ESLint.
     lint.linters.eslint_d.env = vim.tbl_extend("force", vim.fn.environ(), { ESLINT_D_PPID = tostring(vim.fn.getpid()) })
 
-    -- Always check the buffer, including changes that haven't been saved.
+    -- Read unsaved shell edits from stdin.
     lint.linters.shellcheck.args = { "--format", "json1", "-" }
 
-    -- SQLFluff sends configuration errors (including a missing dialect) to stderr.
+    -- Capture dialect errors on stderr and pass the real path for nested configs.
     local sqlfluff = lint.linters.sqlfluff
     sqlfluff.stream = "both"
     sqlfluff.args = {
@@ -44,7 +44,7 @@ return {
       group = vim.api.nvim_create_augroup("config_lint", { clear = true }),
       callback = function(event)
         local linters = lint.linters_by_ft[vim.bo[event.buf].filetype]
-        if not linters or vim.bo[event.buf].buftype ~= "" then
+        if not linters or vim.b[event.buf].large_file or vim.bo[event.buf].buftype ~= "" then
           return
         end
         local cwd = vim.fs.dirname(vim.api.nvim_buf_get_name(event.buf))

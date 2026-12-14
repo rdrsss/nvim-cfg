@@ -7,13 +7,13 @@ Run `make test-all` from the repository root to run every group even if one fail
 | `make check` | Parse the Lua files, validate lockfile entries and run StyLua, ShellCheck and actionlint |
 | `make test` | Start the editor, check installed plugin revisions, exercise mappings, snippets, tab focus, highlighting, Git hunks and themes |
 | `make test-integration` | Run external formatters, SQLFluff and language servers against temporary projects, then exercise editing, branch review, project workflows, panels, debugging, navigation, large files, code intelligence, developer tools and interactive startup |
-| `make audit` | Check review preferences, API usage, reloading, recovery, mappings, documentation, sensitive buffers and project isolation |
+| `make audit` | Check review preferences, API usage, reloading, recovery, mappings, documentation, sensitive buffers, project isolation and filetype changes |
 | `make health` | Run the reliability group, including the same checks as `:checkhealth config` |
 | `make profile` | Measure five headless starts and show the slowest plugin loads |
 | `make test-clean` | Bootstrap an empty Neovim installation, verify the original lockfile, run the suite and profile |
 | `make test-compat` | Verify official Apple Silicon downloads, provision on 0.12.7, run editor checks on 0.12.0, then run the full suite and profile on 0.12.7 |
 | `make test-updates` | Try plugin updates in a disposable installation and test the resulting lockfile |
-| `sh tests/run.sh sql` | Run one group. Valid names are `editor`, `format`, `sql`, `servers`, `languages`, `editing`, `review`, `workflows`, `tools`, `debug`, `navigation`, `large`, `intelligence`, `developer`, `experience`, `interactive`, `isolation`, `audit`, `keymaps`, `hardening` and `reliability` |
+| `sh tests/run.sh sql` | Run one group. Valid names are `editor`, `format`, `sql`, `servers`, `languages`, `editing`, `review`, `workflows`, `tools`, `debug`, `navigation`, `large`, `intelligence`, `developer`, `experience`, `interactive`, `isolation`, `audit`, `keymaps`, `hardening`, `transitions` and `reliability` |
 
 Use the [normal installation](../README.md#installation) first. The runner uses Neovim, Git, the existing plugin checkouts, compiled parsers and Mason tools. Integration checks also require the system tools listed in the README. Missing tools fail their checks. No additional test framework is required.
 
@@ -33,9 +33,11 @@ The update check first verifies a locked install, runs lazy.nvim's update in the
 
 The editor group exercises the real Markdown preview server on loopback, intercepts the browser launch and fetches the page with curl. It checks the updated Markdown source in the temporary workspace. The test does not run browser scripts.
 
-The `keymaps` group compares plugin declarations and direct mappings (including simulated LSP capabilities) against which-key groups and README leader shortcuts. The `hardening` group exercises private buffers and database storage, missing tools, and two projects with concurrent terminals. Its missing curl, command and shell messages are expected.
+The `keymaps` group compares plugin declarations and direct mappings (including simulated LSP capabilities) against which-key groups and README leader shortcuts. The `hardening` group checks private buffers, symlink targets on read and write, database storage, missing tools and two projects with concurrent terminals. Its missing curl, command and shell messages are expected.
 
-The `isolation` group covers sensitive renames and writes, sibling projects and symlinks, pytest replay, shell child cancellation and duplicate Go filenames. The `intelligence` group checks mapping cleanup after the last gopls client detaches and preserves a user override.
+The `transitions` group changes a buffer's filetype before and after loading the SQL, Markdown and Go coverage plugins. It checks mapping removal, restoration and user overrides. Stale SQL and HTTP callbacks run against test doubles. The tests inspect stale mappings directly because replaying a recursive mapping could hang the suite.
+
+The `isolation` group covers sensitive renames and writes, sibling projects and symlinks, pytest replay, shell child cancellation and duplicate Go filenames. A shell fixture traps SIGTERM and exits successfully to verify that cancellation still suppresses the success callback. The `intelligence` group checks mapping cleanup after the last gopls client detaches and preserves a user override.
 
 The `interactive` group uses disposable Go and pytest projects. It checks discovery, runs a passing test, repeats it from another location, runs the file, inspects a failure and repairs it. A marker confirms that a failed-only rerun skips the passing test. Both adapters must stop at a breakpoint and resume. The Go coverage check starts outside the module and verifies report placement and signs.
 
@@ -55,19 +57,19 @@ The workflows group needs Make, Go and pytest. Its temporary Makefile, Python te
 
 The tools group exercises Trouble with synthetic diagnostics. The review group also checks Diffview against the disposable repository. The debug group launches temporary programs through LLDB, Delve, debugpy and the Node debug adapter. It needs the [debug adapters](../README.md#debug-adapters), a Node version with native TypeScript support, Python 3 and local C, C++, Rust, Zig and Go toolchains. Each program must stop on the requested line and resume. Python also exercises step-over and run to cursor. The group checks conditional breakpoints and the breakpoint list.
 
-The navigation group jumps with Flash, verifies a visible context header and types HTML, JSX and TSX tags. It also previews and applies replacements in a temporary project, checking that an identical match outside the project stays unchanged. The large group checks the 2 MiB boundary, recovery settings and normal behavior in the next buffer. The server group verifies that Pyright skips a large Python file.
+The navigation group jumps with Flash, verifies a visible context header and types HTML, JSX and TSX tags. It also previews and applies replacements in a temporary project, checking that an identical match outside the project stays unchanged. The `large` group checks the 2 MiB boundary, modelines, explicit filetype changes, recovery settings and normal behavior in the next buffer. The `servers` group verifies that Pyright skips a large Python file with a filetype modeline.
 
 The intelligence group starts gopls in a temporary two-file module. It checks real fold ranges, winbar text, indent guides, both call directions, workspace search and client detachment. The CodeLens test retrieves an action from gopls and intercepts execution before it can run the generator. The servers group compares available shortcuts against each server's capabilities.
 
 ## Reading results
 
 - `FAIL` identifies a failed expectation. `ERROR` indicates a group could not finish. The runner continues with the remaining groups.
-- SQL tests use a PostgreSQL dialect and an extra space in `select  1;`. They check the SQLFluff diagnostic code LT01, the saved file and diagnostic refresh separately. The SQL group uses a temporary home directory to avoid a personal default dialect.
-- The slow formatter is a controlled 650 ms fixture. Its failure exposes the 500 ms budget even when real formatters happen to run quickly.
+- SQL tests use a PostgreSQL dialect and an extra space in `select  1;`. They check the SQLFluff diagnostic code LT01, the saved file and diagnostic refresh separately. A second fixture combines a root dialect and uppercase keyword rule with a lowercase override under `db/`. It checks CP01 and LT01, then verifies the saved text and cleared diagnostics inside and outside that subtree. The SQL group uses a temporary home directory to avoid a personal default dialect.
+- A controlled SQL formatter sleeps for 650 ms to catch regressions to the old 500 ms limit. The current save timeout is three seconds for SQL and one second for other filetypes.
 - Activation, lazy loading, mapping choices and swap recovery reflect review recommendations. Revisit those expectations if you choose a different policy. Documentation checks look for specific stale wording and need review when the tables change.
 - Coverage follows the review findings. The local suite skips fresh network installs. Coverage excludes authenticated GitHub operations and visual terminal rendering. Test counts describe expectations, not line coverage.
 
-## Before fixes
+## Historical baseline before the initial fixes
 
 Baseline on Neovim 0.13.0 with all 29 installed plugin revisions matching the working lockfile. Counts describe individual expectations. Some findings have several tests.
 

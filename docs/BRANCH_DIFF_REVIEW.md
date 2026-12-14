@@ -1,96 +1,42 @@
 # Branch review
 
-From a file in the repository, press `<leader>hv` or run `:BranchReview`. Use `:BranchReview origin/release` to choose a different target. Repeat the command or shortcut to exit. Only one review can be active at a time.
+Open a file in the worktree and press `<leader>hv`. Neo-tree lists changes since the branch point. Gitsigns highlights hunks in your editing buffers. Press the same shortcut to leave review.
 
-## 1. Choosing the comparison
+## Choose a target
 
-The default is the local `origin/HEAD` symbolic ref. If it is absent, the command uses local `main` if present and otherwise tries `master`. It runs `git merge-base HEAD <target>` without fetching or changing branches. A missing ref or unrelated history leaves the existing view intact.
+| Command | Effect |
+| --- | --- |
+| `:BranchReview` | Use the locally recorded `origin/HEAD`, then local `main`, then `master` |
+| `:BranchReview origin/release` | Compare with the branch point of HEAD and the local remote-tracking ref `origin/release` |
+| `:BranchReview` while active | Leave review, even when the command includes a ref |
 
-Neo-tree shows changes relative to that commit, including working tree changes. Gitsigns compares the contents of attached buffers in the same worktree, including edits you have yet to save. The base stays fixed until you exit. Restart the review after switching branches or rebasing.
+Only one review can be active across all tabs and worktrees. To change the target, leave review first and then run the command with the new ref.
 
-## 2. Controls and restoration
+[The review module](../lua/config/review.lua) runs `git merge-base HEAD <target>`. It uses local refs and leaves the current branch untouched. Fetch first if you need newer remote history. A missing ref or unrelated history leaves the current view intact. The comparison commit stays fixed until you exit. Restart the review after switching branches or rebasing.
+
+## Inspect changes
+
+Neo-tree shows the working tree on disk. Gitsigns also sees unsaved edits in attached buffers, including files opened during review. If the tree and a hunk disagree, check whether the buffer has unsaved edits.
 
 | Key | Action |
 | --- | --- |
-| `<leader>hv` | Enter or leave review |
 | `]h` / `[h` | Move to the next or previous hunk |
 | `<leader>hd` | Preview the current hunk inline, including deleted lines |
 | `<leader>hw` | Toggle word differences |
 | `<leader>hp` | Preview the hunk in a popup |
 
-The `<leader>hs` and `<leader>hr` shortcuts are disabled for the reviewed worktree. Other Git commands remain available, including Neo-tree actions that change files or the index.
+**Review still allows writes.** The [Gitsigns mappings](../lua/plugins/gitsigns.lua) block staging and resetting hunks with `<leader>hs` and `<leader>hr` in the reviewed worktree. Other commands and Neo-tree actions can still change files or the index.
 
-[The review module](../lua/config/review.lua) remembers each buffer's old comparison and restores it on exit. Gitsigns line highlighting and word differences are global display settings. The module restores both and reopens a previously visible filesystem or Git status tree when you exit from the original tab. Gitsigns refreshes hidden buffers when you revisit them.
+For a [side-by-side comparison](../README.md#git-history-and-side-by-side-diffs), open Diffview with `<leader>gd` or compare two refs with `:DiffviewOpen base..tip`. Diffview opens a separate tab.
 
-The integration uses plugin state from the locked Gitsigns and Neo-tree revisions. Run `sh tests/run.sh review` after upgrading either plugin.
+## Leave review
 
-For [side-by-side comparison](../README.md#git-history-and-side-by-side-diffs), open Diffview with `<leader>gd` or compare two refs with `:DiffviewOpen base..tip`. Diffview opens a separate tab. The branch review toggle continues to work in the editing buffer.
+Return to the original tab and press `<leader>hv` to restore a previously visible filesystem or Git status tree. Exiting from another tab ends the review without reopening the previous tree.
 
-## 3. Existing single-plugin options
+Gitsigns restores each participating buffer's previous comparison. Hidden buffers refresh when you revisit them. Line highlighting and word differences apply globally, so other repositories can show the display change during review. Both settings return to their previous values on exit.
 
-These are alternatives considered during design.
+## Maintenance
 
-### `axkirillov/unified.nvim` — closest single match
-Inline, in-buffer unified diff with its **own file tree of changed files**, diff against
-**any branch/commit** (`:Unified <ref>`), hunk navigation (`next_hunk`/`prev_hunk`), and
-**live `auto_refresh`**. Essentially this workflow in one package.
-**Gaps vs the vision**: uses its own tree panel (not neo-tree); gutter-sign based with
-`DiffAdd`/`DiffDelete` groups rather than gitsigns' green line-highlight; no documented
-"hide removals" toggle.
+The implementation coordinates the existing Neo-tree and Gitsigns plugins. Neo-tree owns the tree and its per-worktree base. Gitsigns owns the hunk comparisons. The review module waits for the comparison changes to finish before toggling line highlighting, which triggers a refresh.
 
-### `echasnovski/mini.diff` — best in-place overlay
-`MiniDiff.toggle_overlay()` shows adds highlighted and deletions as virtual lines in
-place, with `goto_hunk` navigation and live (debounced) updates.
-**Gap**: default reference is the git index — diffing against an arbitrary branch needs a
-**custom source** (an `attach` fn calling `set_ref_text`), which is exactly the
-merge-base glue from §2, just inside mini.diff's model.
-
-### `esmuellert/codediff.nvim` — VSCode-style
-Two-tier (line + character) highlighting, side-by-side **or** inline layouts, compares
-any rev (HEAD/commit/branch/tag). Heavier; closer to a review tool than a live working
-aid.
-
----
-
-## 4. What writing my own would look like
-
-The honest gap none of the above fills: **a single toggle that unifies the file-tree
-filter and the in-place inline diff under one branch base**, using *my* tree (neo-tree)
-and gitsigns-grade in-buffer highlighting with toggle-able removals. unified.nvim is
-closest but owns its tree and lacks the toggle-deleted/green-linehl polish.
-
-So a custom plugin is **glue, not a diff engine** — the hard part (computing diffs,
-rendering signs, virtual lines) is already solved by gitsigns/mini.diff. Building a diff
-algorithm from scratch would be the wrong move.
-
-### Two viable architectures
-
-**A. Thin orchestrator over existing plugins (recommended).**
-A `branch-review.nvim` that owns *state and coordination*, delegating rendering:
-
-- **State**: current mode on/off, target branch, resolved merge-base, whether removals
-  are shown. One module-level table.
-- **Base resolution**: `git merge-base HEAD <target>`; re-resolve on `BufWritePost` /
-  `FocusGained` so it tracks new commits. Cache per-repo.
-- **Highlighting**: delegate to gitsigns `change_base` + `toggle_linehl` + `preview_hunk_inline`
-  (or mini.diff with a custom source set to the merge-base blob).
-- **Tree**: drive neo-tree's `git_status` source with `git_base`, refreshed when the base
-  changes. (neo-tree exposes a Lua API / events to refresh sources.)
-- **Navigation**: reuse gitsigns `nav_hunk`; optionally add "next changed *file*" that
-  walks the tree's change set and opens the next file at its first hunk — the one
-  genuinely new behavior worth writing.
-- **Surface**: `:BranchReview [target]`, `:BranchReviewOff`, a `toggle`, and the
-  `<leader>h*` keymaps from §2. Lazy-load on the command.
-
-Effort: small. Risk: coupled to gitsigns/neo-tree internal-ish APIs (`change_base`,
-source refresh), which can shift between versions.
-
-**B. Standalone using Neovim diff primitives.**
-Compute the change set with `git diff --name-only <base>` for the tree, and render
-in-buffer diffs with `vim.diff()` (built-in) → extmarks for green adds + virtual lines
-for removals, navigation via a hunk list. No dependency on gitsigns/neo-tree.
-
-Effort: medium–large (re-implements sign/virtual-line rendering and a tree UI, or a
-custom neo-tree source). Payoff: fully self-contained, exactly the desired UX, no
-coupling. This is "rebuild a slice of gitsigns + a neo-tree source," so only worth it if
-A proves too fragile.
+After updating either plugin, run `sh tests/run.sh review`. The [integration tests](../tests/review.lua) use a disposable repository with diverging branches. If restoration breaks, check the Gitsigns cache fields used by `M.attach` and Neo-tree's `git_base_by_worktree` state in `M.toggle` and `stop`.

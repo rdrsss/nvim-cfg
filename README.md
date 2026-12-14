@@ -1,6 +1,6 @@
 # nvim-cfg
 
-Personal Neovim configuration built with [lazy.nvim](https://github.com/folke/lazy.nvim).
+Personal Neovim configuration built with [lazy.nvim](https://github.com/folke/lazy.nvim). See the [plugin maintenance guide](docs/PLUGIN_NOTES.md) for configuration files and focused tests.
 
 This is my personal setup for **Apple Silicon macOS with Homebrew**. Other platforms need adjustments, especially the hardcoded clangd path in `lua/plugins/lsp.lua`.
 
@@ -122,6 +122,8 @@ SQLFluff uses the SQL file's directory and filename for both formatting and lint
 dialect = postgres
 ```
 
+A nested config can override individual rules while inheriting the project dialect. For example, `db/.sqlfluff` can require lowercase keywords while files outside `db/` follow the root uppercase rule. Both the linter and formatter use this hierarchy even when Neovim starts outside the project.
+
 Choose the dialect for your database. Missing dialect errors appear as diagnostics. The sqls language server needs separate connection settings for database-backed features.
 
 Inlay hints start disabled. Toggle them per buffer with `<leader>th` when the attached server supports them. The language table lists explicit hint settings. Other servers, including lua_ls and rust_analyzer, can supply hints using their defaults.
@@ -134,7 +136,7 @@ For C++ modules, clangd uses the compilation database at each client's project r
 
 ### Large files
 
-Files of 2 MiB or more open with the lightweight `bigfile` filetype. This skips automatic language servers, Treesitter highlighting and context, linting, formatting, completion and Git hunk tracking. Swap recovery and persistent undo stay enabled. The cutoff applies to file size on disk when reading a file. Smaller files keep their normal tooling.
+Files of 2 MiB or more open with the lightweight `bigfile` filetype and modelines disabled. This skips automatic language servers, Treesitter highlighting and context, linting, formatting, completion and Git hunk tracking. The automatic formatter, linter and Treesitter highlighter also check the size flag if the filetype changes later. Ordinary files retain swap recovery and persistent undo. The cutoff applies to file size on disk when reading a file. Smaller files keep their normal tooling.
 
 ## Structure
 
@@ -148,7 +150,8 @@ lua/
     http.lua              -- HTTP request parsing and curl response split
     review.lua            -- Branch comparison and restoration
     options.lua           -- Editor options (tabs, search, UI, etc.)
-    keys.lua              -- Global keymaps
+    keys.lua              -- Global keymaps and HTTP request shortcut
+    filekeys.lua          -- Buffer shortcuts that follow filetype changes
     automds.lua           -- Autocommands
     lazy.lua              -- lazy.nvim bootstrap
   plugins/
@@ -203,7 +206,7 @@ The gruvbox-material variants are custom `colors/` files that set the background
 
 ## Keymaps
 
-Leader key is `<Space>`.
+Leader key is `<Space>`. SQL execution, HTTP requests, Markdown preview and the Go coverage run shortcut follow the buffer's filetype. Changing filetype removes these mappings and their hints. Switching back restores them unless a buffer-local mapping already occupies the key.
 
 ### Dashboard and notifications
 
@@ -241,6 +244,8 @@ Save your edits first. Commands run asynchronously on files on disk. A failed co
 | `<leader>bl` | Repeat the last vim-test command |
 | `<leader>bc` | Send SIGTERM to the command’s process group on Unix |
 | `<leader>bq` | Open the current quickfix list |
+
+Cancelling with `<leader>bc` skips success actions such as loading a Go coverage report, even if the command handles SIGTERM and exits with status zero. Processes that ignore SIGTERM or leave the group can keep running.
 
 Build, run and project test commands use the nearest directory containing a marker below, `.git` or `.nvim.lua`. Without a marker, files inside the working directory use that directory. Other files use their own parent directory. Neovim resolves symlinks before choosing a root. The first matching row with a command for the requested action wins.
 
@@ -288,9 +293,11 @@ For Go, use a module with `go.mod`. For Python, install pytest in the project’
 
 Press `<leader>pt` to open a shell at the project root. Use `Ctrl-\ Ctrl-n` to leave terminal input, then `<leader>pt` to hide the split. Opening it again resumes the same shell. Run `exit` to end it.
 
-Neovim disables swap, persistent undo and modelines for `.env`, `.env.*` and `*.dbout` files. Protection also applies on rename and first write. It cannot erase earlier history saved under another name. Recovery for unsaved edits in these buffers is limited.
+Neovim disables swap, persistent undo and modelines for `.env`, `.env.*` and `*.dbout` files. Neovim checks the filename and the resolved symlink target when opening, renaming or writing a buffer. These settings stay off for the buffer after a private write. They cannot erase earlier history saved under another name. Recovery for unsaved edits in these buffers is limited.
 
 Use `<leader>pe` to load or unload a trusted project root's `.env`. Use one literal `NAME=value` per line. Optional `export`, matching outer quotes and full-line `#` comments are supported. The parser skips shell expansion. Values apply to new project commands, Go coverage runs, new project shells and HTTP placeholders within that root. vim-test can repeat commands from other projects, so its quickfix runs skip loaded dotenv values. Use `<leader>bt` for a project test command with dotenv values. Existing shells keep their environment. Neovim's global environment and database connections stay unchanged.
+
+**Check the root before loading secrets.** Two folders without project markers beneath the same working directory can share a root. Inspect it with `:lua print(require("config.project").root())`. Use separate working directories or project markers to keep their environments separate.
 
 ### HTTP requests
 
@@ -318,7 +325,7 @@ The database browser stores saved connection URLs as plain text under Neovim’s
 
 ### Test coverage
 
-In a Go buffer, press `<leader>vr` to run `go test -coverprofile=coverage.out ./...` from the nearest module root. This replaces that module’s `coverage.out` and refreshes coverage signs on success. Open the source files you want to inspect before running. The project runner sends failures to quickfix and supports cancellation with `<leader>bc`.
+In a Go buffer, press `<leader>vr` to run `go test -coverprofile=coverage.out ./...` from the nearest module root. This replaces that module’s `coverage.out` and refreshes coverage signs on success. Report paths resolve against the module root so a matching filename in another module does not receive its signs. Open the source files you want to inspect before running. The project runner sends failures to quickfix and supports cancellation with `<leader>bc`.
 
 For other languages, generate the report separately and start Neovim in the project root. Press `<leader>vl` to load the report, `<leader>vt` to toggle signs, `<leader>vs` for a summary or `<leader>vc` to clear signs. Use `:CoverageLoadLcov path/to/lcov.info` for an explicit LCOV file.
 

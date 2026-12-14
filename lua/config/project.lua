@@ -25,7 +25,7 @@ function M.root()
   end
   local file = vim.api.nvim_buf_get_name(0)
   local start = vim.bo.buftype == "" and file ~= "" and file or vim.fn.getcwd()
-  -- A markerless sibling must never reuse the cwd's shell or loaded secrets.
+  -- Only markerless files beneath the working directory share its fallback root.
   start = vim.fn.resolve(start)
   local root = vim.fs.root(start, { markers })
   if root then
@@ -156,6 +156,8 @@ function M.execute(argv, cwd, opts)
   if job then
     return vim.notify("A project command is already running", vim.log.levels.WARN)
   end
+  -- A shell can catch SIGTERM and exit zero. Track the stop request separately.
+  local run = { cancelled = false }
   local title = table.concat(argv, " ")
   local efm = "%DProject root: %f,%XEnd project,%\\s%#%f:%l:%c: %m,%\\s%#%f:%l: %m," .. vim.o.errorformat
   local ok, process = pcall(
@@ -172,7 +174,7 @@ function M.execute(argv, cwd, opts)
       local items = vim.fn.getqflist({ lines = lines, efm = efm }).items
       -- Directory markers resolve relative filenames without changing the editor cwd.
       vim.fn.setqflist({}, " ", { title = title, items = vim.list_slice(items, 2, #items - 1) })
-      if result.signal == 15 then
+      if run.cancelled or result.signal == 15 then
         vim.notify(title .. " stopped")
       elseif result.code ~= 0 or result.signal ~= 0 then
         vim.notify(title .. " failed", vim.log.levels.WARN)
@@ -188,16 +190,18 @@ function M.execute(argv, cwd, opts)
   if not ok then
     return vim.notify("Could not start " .. argv[1] .. " in " .. cwd, vim.log.levels.ERROR)
   end
-  job = process
+  run.process = process
+  job = run
 end
 
 function M.stop()
   if job then
-    -- detach gives this command its own process group on Unix.
+    job.cancelled = true
+    -- A negative PID signals the whole Unix process group created by detach.
     if vim.fn.has("unix") == 1 then
-      vim.uv.kill(-job.pid, "sigterm")
+      vim.uv.kill(-job.process.pid, "sigterm")
     else
-      job:kill("sigterm")
+      job.process:kill("sigterm")
     end
   end
 end

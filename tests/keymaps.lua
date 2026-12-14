@@ -13,8 +13,8 @@ return function(T)
   end
 
   -- Record direct registrations before a later mapping can overwrite them.
-  T.test("collect global, Git, LSP and HTTP bindings", function()
-    T.open("bindings.http", { "GET http://127.0.0.1:1/" })
+  T.test("collect global, Git, LSP and filetype bindings", function()
+    T.open("bindings.txt", { "GET http://127.0.0.1:1/" })
     local set, client, system = vim.keymap.set, vim.lsp.get_client_by_id, vim.system
     vim.keymap.set = function(mode, lhs, _, opts)
       collect(mode, lhs, opts)
@@ -32,7 +32,9 @@ return function(T)
         }
       end
       vim.api.nvim_exec_autocmds("LspAttach", { group = "config_lsp", data = { client_id = -1 } })
-      vim.api.nvim_exec_autocmds("FileType", { group = "config_http" })
+      for _, ft in ipairs({ "sql", "markdown", "go", "http" }) do
+        vim.api.nvim_exec_autocmds("FileType", { group = "config_filekeys", pattern = ft })
+      end
       vim.system = function()
         return {
           is_closing = function()

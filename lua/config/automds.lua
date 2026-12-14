@@ -1,11 +1,19 @@
 local autocmd = vim.api.nvim_create_autocmd
 local augroup = vim.api.nvim_create_augroup
 
--- Keep dotenv values and query results out of swap and persistent undo, including new files.
+-- Both a private alias and a private symlink target need protection.
+-- Resolve again on writes because a link can change after opening.
+local function private(path)
+  local name = vim.fs.basename(path)
+  return name == ".env" or name:match("^%.env%.") or name:match("%.dbout$")
+end
+
 autocmd({ "BufReadPre", "BufNewFile", "BufFilePost", "BufWritePre", "FileWritePre" }, {
   group = augroup("private_buffers", { clear = true }),
-  pattern = { ".env", ".env.*", "*.dbout" },
   callback = function(event)
+    if event.file == "" or not (private(event.file) or private(vim.fn.resolve(event.file))) then
+      return
+    end
     local opts = vim.bo[event.buf]
     opts.swapfile = false
     opts.undofile = false
@@ -44,13 +52,14 @@ autocmd("BufReadPost", {
   end,
 })
 
--- Choose a lightweight filetype before normal detection starts language tools.
+-- Modelines run after BufReadPost and could override the lightweight filetype.
 autocmd("BufReadPost", {
   group = augroup("large_file", { clear = true }),
   callback = function(event)
     local stat = vim.uv.fs_stat(event.file)
     vim.b[event.buf].large_file = stat and stat.size >= 2 * 1024 * 1024 or false
     if vim.b[event.buf].large_file then
+      vim.bo[event.buf].modeline = false
       vim.cmd("setfiletype bigfile")
     end
   end,

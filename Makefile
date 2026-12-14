@@ -17,7 +17,7 @@ test-all:
 
 .PHONY: audit
 audit:
-	sh tests/run.sh audit keymaps hardening
+	sh tests/run.sh audit keymaps hardening transitions
 
 .PHONY: deps provision health profile test-clean test-compat test-updates
 deps: export PATH := /opt/homebrew/opt/llvm/bin:$(PATH)

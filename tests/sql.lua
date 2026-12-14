@@ -77,6 +77,32 @@ return function(T)
     end)
   end
 
+  T.test("db overrides keyword case and inherits the project dialect from outside the project", function()
+    vim.api.nvim_set_current_dir(T.cwd)
+    T.file("both/.sqlfluff", {
+      "[sqlfluff]",
+      "dialect = postgres",
+      "[sqlfluff:rules:capitalisation.keywords]",
+      "capitalisation_policy = upper",
+    })
+    T.file("both/db/.sqlfluff", { "[sqlfluff:rules:capitalisation.keywords]", "capitalisation_policy = lower" })
+    for _, case in ipairs({ { "db/nested", "select 1;" }, { "other", "SELECT 1;" } }) do
+      local path = "both/" .. case[1] .. "/file.sql"
+      T.open(path, { "Select  1;" })
+      assert(vim.wait(5000, function()
+        return spacing()
+          and vim.tbl_contains(diagnostics(), function(d)
+            return d.code == "CP01"
+          end, { predicate = true })
+      end))
+      vim.cmd("silent write")
+      T.eq({ case[2] }, vim.fn.readfile(path))
+      assert(vim.wait(5000, function()
+        return idle() and #diagnostics() == 0
+      end))
+    end
+  end)
+
   T.test("unconfigured SQL gives feedback or uses a fallback dialect", function()
     T.need("sqlfluff")
     vim.api.nvim_set_current_dir(T.cwd)

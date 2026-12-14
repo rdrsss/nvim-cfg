@@ -2,10 +2,12 @@ return {
   "selimacerbas/mdkite.nvim",
   dependencies = { { "selimacerbas/kitehost.nvim", lazy = true } },
   cmd = "MdKite",
-  keys = {
-    { "<leader>mp", "<cmd>MdKite toggle<cr>", ft = "markdown", desc = "Toggle Markdown browser preview" },
-    { "<leader>mr", "<cmd>MdKite refresh<cr>", ft = "markdown", desc = "Refresh Markdown browser preview" },
-  },
+  init = function()
+    require("config.filekeys")("markdown", {
+      { "<leader>mp", "<cmd>MdKite toggle<cr>", desc = "Toggle Markdown browser preview" },
+      { "<leader>mr", "<cmd>MdKite refresh<cr>", desc = "Refresh Markdown browser preview" },
+    })
+  end,
   opts = function()
     return {
       instance_mode = "multi",

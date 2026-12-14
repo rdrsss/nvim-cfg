@@ -44,7 +44,7 @@ return {
       zig = { "zigfmt" },
     },
     format_on_save = function(bufnr)
-      if vim.b[bufnr].disable_autoformat then
+      if vim.b[bufnr].large_file or vim.b[bufnr].disable_autoformat then
         return
       end
       local ft = vim.bo[bufnr].filetype

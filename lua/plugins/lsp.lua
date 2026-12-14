@@ -130,7 +130,7 @@ return {
         },
       })
 
-      -- Prefer the ZLS shipped alongside Homebrew Zig over a stale Mason copy.
+      -- Prefer Homebrew ZLS when using Homebrew Zig. Mason supplies the fallback.
       local zls = "/opt/homebrew/bin/zls"
       if vim.fn.executable(zls) == 1 then
         vim.lsp.config("zls", { cmd = { zls } })
@@ -152,8 +152,7 @@ return {
         },
       })
 
-      -- buf_ls runs off the system `buf` binary (Homebrew), not a Mason
-      -- package — Mason's buf-language-server is the archived project.
+      -- buf_ls uses the system buf executable. Mason's package targets the archived server.
       vim.lsp.enable({
         "lua_ls",
         "gopls",
@@ -212,7 +211,7 @@ return {
             return
           end
           local attaching = event.event == "LspAttach"
-          -- Both events fire before the client updates its attached buffer list.
+          -- Account for the client in the event separately from the other providers.
           local function provider(method)
             local client = vim.lsp.get_client_by_id(id)
             if attaching and client and (not method or client:supports_method(method, buf)) then

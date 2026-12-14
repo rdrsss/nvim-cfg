@@ -2,30 +2,33 @@ return {
   "andythigpen/nvim-coverage",
   dependencies = { "nvim-lua/plenary.nvim" },
   cmd = { "Coverage", "CoverageLoad", "CoverageLoadLcov", "CoverageToggle", "CoverageSummary", "CoverageClear" },
+  init = function()
+    require("config.filekeys")("go", {
+      {
+        "<leader>vr",
+        function()
+          local buf = vim.api.nvim_get_current_buf()
+          local root = vim.fs.root(buf, "go.mod")
+          if not root then
+            return vim.notify("Open a Go module to run coverage", vim.log.levels.WARN)
+          end
+          local project = require("config.project")
+          project.execute({ "go", "test", "-coverprofile=coverage.out", "./..." }, root, {
+            env = project.env(root),
+            on_success = function()
+              if vim.api.nvim_buf_is_valid(buf) and vim.fs.root(buf, "go.mod") == root then
+                vim.api.nvim_buf_call(buf, function()
+                  require("coverage").load(true)
+                end)
+              end
+            end,
+          })
+        end,
+        desc = "Run Go tests with coverage",
+      },
+    })
+  end,
   keys = {
-    {
-      "<leader>vr",
-      function()
-        local buf = vim.api.nvim_get_current_buf()
-        local root = vim.fs.root(buf, "go.mod")
-        if not root then
-          return vim.notify("Open a Go module to run coverage", vim.log.levels.WARN)
-        end
-        local project = require("config.project")
-        project.execute({ "go", "test", "-coverprofile=coverage.out", "./..." }, root, {
-          env = project.env(root),
-          on_success = function()
-            if vim.api.nvim_buf_is_valid(buf) and vim.fs.root(buf, "go.mod") == root then
-              vim.api.nvim_buf_call(buf, function()
-                require("coverage").load(true)
-              end)
-            end
-          end,
-        })
-      end,
-      ft = "go",
-      desc = "Run Go tests with coverage",
-    },
     { "<leader>vl", "<cmd>Coverage<cr>", desc = "Load and show coverage" },
     { "<leader>vt", "<cmd>CoverageToggle<cr>", desc = "Toggle coverage signs" },
     { "<leader>vs", "<cmd>CoverageSummary<cr>", desc = "Show coverage summary" },
@@ -33,8 +36,8 @@ return {
   },
   config = function(_, opts)
     require("coverage").setup(opts)
-    -- The Go parser strips the module prefix. Qualify paths before the
-    -- plugin caches the report and searches open buffers by filename.
+    -- The Go parser strips the module prefix. Restore absolute paths before
+    -- sign placement so identical filenames in other modules cannot match.
     local go = require("coverage.languages.go")
     local load = go.load
     go.load = function(callback)

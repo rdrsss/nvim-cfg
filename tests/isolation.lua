@@ -71,6 +71,24 @@ return function(T)
     end), "child kept running")
   end)
 
+  T.test("a cancelled command exiting zero never runs its success callback", function()
+    local success = false
+    local before = vim.fn.getqflist({ id = 0 }).id
+    project.execute({ "sh", "-c", [[trap 'exit 0' TERM; echo ready > armed; sleep 10; exit 0]] }, T.cwd, {
+      on_success = function()
+        success = true
+      end,
+    })
+    assert(vim.wait(3000, function()
+      return vim.fn.filereadable("armed") == 1
+    end))
+    project.stop()
+    assert(vim.wait(3000, function()
+      return vim.fn.getqflist({ id = 0 }).id ~= before
+    end))
+    assert(not success, "cancelled command reported success")
+  end)
+
   local buffers = {}
   for _, name in ipairs({ "a", "b" }) do
     T.file(name .. "/go.mod", { "module example.org/" .. name })

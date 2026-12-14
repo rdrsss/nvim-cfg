@@ -18,7 +18,7 @@ Personal Neovim config using lazy.nvim as the plugin manager. Requires Neovim >=
 - **One plugin per file** in `lua/plugins/`. The filename should match the plugin's purpose (e.g., `lsp.lua`, `cmp.lua`).
 - **Lazy loading**: Plugins should lazy-load where possible using `event`, `cmd`, `keys`, or `ft`.
 - **Leader key** is `<Space>`, set in `lua/config/options.lua` before lazy.nvim loads.
-- **Keymaps**: Global keymaps go in `lua/config/keys.lua`. Plugin-specific keymaps go in the plugin's spec (via `keys` field or in `config`/`on_attach`).
+- **Keymaps**: Global keymaps go in `lua/config/keys.lua`. Plugin-specific keymaps go in the plugin's spec. Use `keys` for global shortcuts and `config.filekeys` in `init` for filetype-specific actions. Keep commands lazy and cover filetype changes in `tests/transitions.lua`. See [plugin notes](docs/PLUGIN_NOTES.md#filetype-shortcuts).
 - **LSP servers** use the Neovim 0.11 API (`vim.lsp.config` / `vim.lsp.enable`). Mason handles installation (`ensure_installed`), server configuration is done directly with `vim.lsp.config()` in `lua/plugins/lsp.lua`.
 - **Formatters** are managed by conform.nvim in `lua/plugins/conform.lua`. Add new formatters to `formatters_by_ft`.
 - **Linters** are managed by nvim-lint in `lua/plugins/lint.lua`. Add new linters to `linters_by_ft`.
@@ -43,12 +43,13 @@ Personal Neovim config using lazy.nvim as the plugin manager. Requires Neovim >=
 
 ## Adding a New Language
 
-1. Add the LSP server to `ensure_installed` in `lua/plugins/lsp.lua` (mason-lspconfig spec)
+1. For Mason-managed servers, add the LSP server to `ensure_installed` in `lua/plugins/lsp.lua` (mason-lspconfig spec)
 2. Add `vim.lsp.config("server", { ... })` if the server needs custom settings
 3. Add the server name to the `vim.lsp.enable()` call
 4. Add the treesitter parser to `tools.parsers` in `lua/plugins/treesitter.lua`
 5. Add a formatter to `formatters_by_ft` in `lua/plugins/conform.lua` if needed
-6. Add a linter to `linters_by_ft` in `lua/plugins/lint.lua` if needed
+6. Add a linter to `linters_by_ft` and the matching filetype to `ft` in `lua/plugins/lint.lua` if needed
+7. Update the language table, test fixtures and the server inventory in `tests/run.lua` when adding a server.
 
 ## Important: Use Current APIs
 

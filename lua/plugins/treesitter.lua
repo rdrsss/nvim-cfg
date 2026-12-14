@@ -38,6 +38,9 @@ return {
     vim.api.nvim_create_autocmd("FileType", {
       group = vim.api.nvim_create_augroup("config_treesitter", { clear = true }),
       callback = function(args)
+        if vim.b[args.buf].large_file then
+          return
+        end
         local lang = vim.treesitter.language.get_lang(vim.bo[args.buf].filetype)
         if lang and vim.treesitter.language.add(lang) then
           vim.treesitter.start(args.buf, lang)
