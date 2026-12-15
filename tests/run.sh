@@ -14,6 +14,9 @@ tmp=$(mktemp -d)
 tmp=$(cd "$tmp" && pwd -P)
 trap 'rm -rf "$tmp"' EXIT
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_OBJECT_DIRECTORY
+# Fixture builds are independent projects. Recursive GNU Make adds directory
+# messages to their quickfix output when it inherits the outer build's flags.
+unset MAKELEVEL MAKEFLAGS MFLAGS GNUMAKEFLAGS MAKEFILES
 unset NVIM_APPNAME VIMINIT EXINIT
 # Linux Go derives GOCACHE from XDG_CACHE_HOME. Keep the build cache used
 # during provisioning so the first Go test can reuse the standard library.

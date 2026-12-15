@@ -12,6 +12,12 @@ return function(T)
     local ext, tool, input, output = unpack(case)
     T.test("save ." .. ext .. " with " .. tool, function()
       T.need(tool)
+      -- Load LLVM and the Rust toolchain before timing the actual save on a
+      -- cold runner. Still require a single write with the normal timeout.
+      if ext == "c" or ext == "rs" then
+        local probe = vim.system({ tool }, { stdin = input .. "\n", text = true }):wait(10000)
+        assert(probe.code == 0, tool .. " startup failed: " .. (probe.stderr or probe.code))
+      end
       local name = "example." .. ext
       T.open(name, vim.split(input, "\n"))
       vim.cmd("silent write")
