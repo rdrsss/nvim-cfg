@@ -26,7 +26,7 @@ Personal Neovim config using lazy.nvim as the plugin manager. Requires Neovim >=
 
 ## Current Language Support
 
-- **C/C++**: clangd (LSP) + clang-format (formatter) + treesitter
+- **C/C++**: clangd (Homebrew LLVM on macOS, PATH on Linux) + clang-format (formatter) + treesitter
 - **Go**: gopls (LSP) + gofmt (formatter) + treesitter
 - **Lua**: lua_ls (LSP, configured for Neovim API) + stylua (formatter) + treesitter
 - **Python**: pyright (LSP) + ruff_format / ruff_organize_imports (formatter) + ruff (linter) + treesitter
@@ -61,7 +61,7 @@ This config targets Neovim >= 0.12 and pins plugin revisions in `lazy-lock.json`
 
 ## Validation
 
-Run `make test-all` for local regression checks. On Apple Silicon macOS, use `make test-clean` for a fresh locked installation and `make test-compat` for both minimum versions. See `tests/README.md` for dependencies and isolated test groups.
+Run `make test-all` for local regression checks. On Ubuntu x86-64 or Apple Silicon macOS, use `make test-clean` for a fresh locked installation and `make test-compat` for both minimum versions. See `tests/README.md` for dependencies and isolated test groups.
 
 ## Style
 

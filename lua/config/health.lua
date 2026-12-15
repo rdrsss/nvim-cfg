@@ -13,11 +13,11 @@ function M.problems()
   for _, cmd in ipairs(tools.commands) do
     check(vim.fn.executable(cmd) == 1, "Missing " .. cmd .. " — run make deps and check PATH")
   end
-  check(vim.fn.executable("/opt/homebrew/opt/llvm/bin/clangd") == 1, "Install Homebrew LLVM with make deps")
-  if vim.fn.executable("xcrun") == 1 then
+  check(vim.fn.executable(tools.clangd) == 1, "Missing " .. tools.clangd .. " — install LLVM")
+  if tools.lldb.command == "xcrun" and vim.fn.executable("xcrun") == 1 then
     check(vim.system({ "xcrun", "--find", "lldb-dap" }):wait(5000).code == 0, "Install Xcode with lldb-dap")
   else
-    table.insert(errors, "Install Xcode Command Line Tools")
+    check(vim.fn.executable(tools.lldb.command) == 1, "Missing debug launcher " .. tools.lldb.command)
   end
 
   for _, cmd in ipairs({ "debugpy-adapter", "js-debug-adapter", "dlv" }) do

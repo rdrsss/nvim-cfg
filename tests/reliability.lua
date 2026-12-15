@@ -1,4 +1,37 @@
 return function(T)
+  T.test("a cold formatter gets one retry after a timeout", function()
+    local ready = dofile(T.root .. "/tests/formatter_ready.lua")
+    local attempts = 0
+    local function request(_, method, _, timeout, buf)
+      T.eq("textDocument/formatting", method)
+      T.eq(17, buf)
+      assert(timeout > 0 and timeout <= 30000)
+      attempts = attempts + 1
+      if attempts == 1 then
+        return nil, "timeout"
+      end
+      return { result = {} }
+    end
+    ready({ request_sync = request }, {}, 17)
+    T.eq(2, attempts)
+  end)
+  T.test("formatter errors fail immediately and persistent timeouts fail after two attempts", function()
+    local ready = dofile(T.root .. "/tests/formatter_ready.lua")
+    for _, reason in ipairs({ "timeout", "disconnected", "protocol error" }) do
+      local attempts = 0
+      local ok, err = pcall(ready, {
+        request_sync = function()
+          attempts = attempts + 1
+          if reason == "protocol error" then
+            return { err = reason }
+          end
+          return nil, reason
+        end,
+      }, {}, 17)
+      assert(not ok and tostring(err):find(reason, 1, true))
+      T.eq(reason == "timeout" and 2 or 1, attempts)
+    end
+  end)
   T.test("health checks report missing tools and remediation", function()
     local health = require("config.health")
     local old = vim.env.PATH
@@ -49,7 +82,7 @@ return function(T)
     T.eq({}, require("config.tools").missing(packages))
     T.eq({ "fixture-uninstalled" }, require("config.tools").missing({ "debugpy", "fixture-uninstalled" }))
   end)
-  T.test("dependency installer plans only missing formulae and propagates failures", function()
+  T.test("dependency checks report missing tools and propagate failures", function()
     T.file("bin/brew", { "#!/bin/sh", 'echo "$@" > "$MARKER"', "exit 1" })
     assert(vim.uv.fs_chmod("bin/brew", 493))
     for _, cmd in ipairs(require("config.tools").commands) do
@@ -67,6 +100,12 @@ return function(T)
     end
     local plan = run("--dry-run")
     T.eq(0, plan.code)
+    if vim.fn.has("linux") == 1 then
+      T.eq("Missing Linux commands: clangd lldb-dap node npm rg", vim.trim(plan.stderr .. plan.stdout))
+      assert(run().code ~= 0)
+      assert(not vim.uv.fs_stat("brew-called"))
+      return
+    end
     T.eq("brew install node ripgrep", vim.trim(plan.stderr .. plan.stdout))
     assert(not vim.uv.fs_stat("brew-called"))
     assert(run().code ~= 0, "brew failure ignored")

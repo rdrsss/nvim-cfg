@@ -15,6 +15,12 @@ tmp=$(cd "$tmp" && pwd -P)
 trap 'rm -rf "$tmp"' EXIT
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_OBJECT_DIRECTORY
 unset NVIM_APPNAME VIMINIT EXINIT
+# Linux Go derives GOCACHE from XDG_CACHE_HOME. Keep the build cache used
+# during provisioning so the first Go test can reuse the standard library.
+if command -v go >/dev/null; then
+  GOCACHE=$(go env GOCACHE)
+  export GOCACHE
+fi
 export XDG_CONFIG_HOME="$tmp/config" XDG_DATA_HOME="$tmp/data" XDG_CACHE_HOME="$tmp/cache" XDG_STATE_HOME="$tmp/state"
 mkdir -p "$tmp/config/nvim" "$tmp/data/nvim/mason"
 cp -R init.lua colors lua lazy-lock.json "$tmp/config/nvim/"
@@ -31,8 +37,7 @@ for suite do
    if [ "$suite" = developer ]; then
      unset DATABASE_URL DBUI_URL DBUI_NAME NVIM_FIXTURE
      export NO_PROXY=127.0.0.1 no_proxy=127.0.0.1
-     GOCACHE=$(go env GOCACHE)
-     export GOCACHE HOME="$tmp/developer"
+     export HOME="$tmp/developer"
    fi
    if [ "$suite" = interactive ] || [ "$suite" = isolation ]; then
      unset VIRTUAL_ENV PYTEST_ADDOPTS PYTHONPATH

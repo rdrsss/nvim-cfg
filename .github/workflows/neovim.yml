@@ -8,6 +8,10 @@ on:
         description: Test upstream plugin updates in a disposable config
         type: boolean
         default: false
+      macos:
+        description: Also verify the locked configuration on macOS
+        type: boolean
+        default: false
   schedule:
     - cron: '17 9 * * 1'
 
@@ -15,20 +19,49 @@ permissions:
   contents: read
 
 jobs:
-  test:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        target: ${{ fromJSON((github.event_name == 'schedule' || inputs.updates) && '["test-updates"]' || '["test-clean","test-compat"]') }}
+        target: ${{ fromJSON((github.event_name == 'schedule' || inputs.updates) && '["test-updates"]' || '["check","test-clean","test-compat"]') }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        if: matrix.target != 'check'
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: actions/setup-go@v6
+        if: matrix.target != 'check'
+        with:
+          go-version: stable
+          cache: false
+      - name: Install Ubuntu dependencies
+        if: matrix.target != 'check'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clangd clang-format lldb-18 fd-find ripgrep sqlite3 python3-venv xdg-utils
+      - name: Install pinned Linux binaries
+        run: sh scripts/ci-linux.sh ${{ matrix.target }}
+      - name: Verify external tools
+        if: matrix.target != 'check'
+        run: make deps
+      - run: make ${{ matrix.target }}
+
+  macos:
+    if: github.event_name == 'schedule' || inputs.macos
     runs-on: macos-15
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - name: Install missing tools
         run: |
           echo "/opt/homebrew/opt/llvm/bin" >> "$GITHUB_PATH"
           make deps
-      - name: Run ${{ matrix.target }}
-        run: make ${{ matrix.target }}
+      - run: make test-clean

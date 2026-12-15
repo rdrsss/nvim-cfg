@@ -6,7 +6,7 @@ test:
 check:
 	nvim --headless -u NONE -i NONE -l tests/check.lua
 	stylua --check init.lua lua colors tests scripts
-	shellcheck tests/*.sh
+	shellcheck tests/*.sh scripts/*.sh
 	actionlint .github/workflows/neovim.yml
 
 test-integration:
@@ -20,10 +20,12 @@ audit:
 	sh tests/run.sh audit keymaps hardening transitions
 
 .PHONY: deps provision health profile test-clean test-compat test-updates
+ifeq ($(shell uname -s),Darwin)
 deps: export PATH := /opt/homebrew/opt/llvm/bin:$(PATH)
+endif
 
 deps:
-	@command -v nvim >/dev/null || brew install neovim
+	@if ! command -v nvim >/dev/null; then test "$$(uname -s)" = Darwin && brew install neovim || exit 1; fi
 	nvim -l scripts/deps.lua
 
 provision:

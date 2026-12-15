@@ -11,19 +11,29 @@ Run `make test-all` from the repository root to run every group even if one fail
 | `make health` | Run the reliability group, including the same checks as `:checkhealth config` |
 | `make profile` | Measure five headless starts and show the slowest plugin loads |
 | `make test-clean` | Bootstrap an empty Neovim installation, verify the original lockfile, run the suite and profile |
-| `make test-compat` | Verify official Apple Silicon downloads, provision on 0.12.7, run editor checks on 0.12.0, then run the full suite and profile on 0.12.7 |
+| `make test-compat` | Verify official Linux x86-64 or Apple Silicon downloads, provision on 0.12.7, run editor checks on 0.12.0, then run the full suite and profile on 0.12.7 |
 | `make test-updates` | Try plugin updates in a disposable installation and test the resulting lockfile |
 | `sh tests/run.sh sql` | Run one group. Valid names are `editor`, `format`, `sql`, `servers`, `languages`, `editing`, `review`, `workflows`, `tools`, `debug`, `navigation`, `large`, `intelligence`, `developer`, `experience`, `interactive`, `isolation`, `audit`, `keymaps`, `hardening`, `transitions` and `reliability` |
 
 Use the [normal installation](../README.md#installation) first. The runner uses Neovim, Git, the existing plugin checkouts, compiled parsers and Mason tools. Integration checks also require the system tools listed in the README. Missing tools fail their checks. No additional test framework is required.
 
+The interactive suite checks Go failure output with real test runs. It also simulates an empty per-test report to verify that Neotest uses the file report from the same run.
+
 ## Continuous integration and updates
 
-The [Neovim workflow](../.github/workflows/neovim.yml) runs two macOS jobs for pushes and pull requests. Each runs `make deps`, followed by either `make test-clean` with the installed Neovim or `make test-compat` with the pinned minimum versions. Both jobs use the repository lockfile. Every Monday at 09:17 UTC it runs the update check. Manual runs can select either mode. The workflow has read-only repository access.
+The [Neovim workflow](../.github/workflows/neovim.yml) has read-only repository access.
 
-The compatibility job verifies the SHA-256 digest of each release archive before extraction. It shares the disposable plugins, parsers and Mason tools between the two editors. The older editor runs only `make test` because the locked nvim-dap requires 0.12.7. Updating a minimum version requires updating its release digest in `tests/clean.sh`.
+| Trigger | Ubuntu 24.04 x86-64 | macOS 15 |
+| --- | --- | --- |
+| Push or pull request | `make check`, `make test-clean`, `make test-compat` | — |
+| Monday at 09:17 UTC | `make test-updates` | `make test-clean` |
+| Manual | Same as push, or choose `updates` to test upstream revisions | Select `macos` for a locked install |
 
-All three network targets copy the config, lockfile and tests into temporary XDG directories. Start with `make deps` and the [LLVM PATH setup](../README.md#system-dependencies). System tools, HOME and language package caches are shared. Plugins and tool installers run with your user permissions, so only run these targets on code you trust.
+The Linux jobs use [pinned binaries](../scripts/ci-linux.sh) including Neovim 0.13.0. The integration jobs also use Node 24, Go, the runner's Rust toolchain, Ubuntu LLVM and a private Python environment. The macOS job checks the Homebrew LLVM path and Xcode debugger.
+
+The compatibility job verifies the SHA-256 digest of each release archive before extraction. It shares the disposable plugins, parsers and Mason tools between the two editors. The older editor runs only `make test` because the locked nvim-dap requires 0.12.7. Updating a minimum version requires updating its release digest in `scripts/fetch-nvim.sh`.
+
+All three network targets copy the config, lockfile and tests into temporary XDG directories. Check the [platform dependencies](../README.md#system-dependencies) and run `make deps`. System tools, HOME and language package caches are shared. Plugins and tool installers run with your user permissions, so only run these targets on code you trust.
 
 The update check first verifies a locked install, runs lazy.nvim's update in the copy, prints the lockfile diff, then rebuilds parsers and tests the candidate versions. It deletes the temporary copy on exit. To adopt a passing update, apply the selected revisions locally and run `make test-all` again before committing. Upstream branches may have moved since the check.
 
@@ -45,9 +55,9 @@ The `experience` group launches interactive Neovim processes on private pseudo-t
 
 The `developer` group uses a temporary home and project to exercise environment loading, shell reuse, HTTP requests to a loopback server, SQLite queries and browsing, and Go coverage. It clears inherited database settings and reuses the Go build cache.
 
-Each group starts a fresh headless Neovim process in a temporary working directory. The runner copies the working tree configuration, redirects Neovim state and cache, disables ShaDa, and links to installed dependencies. It suppresses lazy.nvim installs and updates, Mason registry refresh, and parser downloads. The parser test checks both the requested installation list and actual parsing. The bootstrap test runs a separate process with a failing Git stub.
+Each group starts a fresh headless Neovim process in a temporary working directory. The runner keeps the Go build cache from before XDG isolation so Linux can reuse the standard library compiled during provisioning. It copies the working tree configuration, redirects Neovim state and cache, disables ShaDa, and links to installed dependencies. It suppresses lazy.nvim installs and updates, Mason registry refresh, and parser downloads. The parser test checks both the requested installation list and actual parsing. The bootstrap test runs a separate process with a failing Git stub.
 
-The server group starts real clients in a temporary Git repository. It checks initialization, mappings, clangd launch arguments, Markdown link navigation and diagnostics, ShellCheck diagnostics, and TypeScript and Protobuf formatting after the servers are ready. The sqls fixture uses in-memory SQLite. No external database or GitHub account is required. Other groups start with the configured language servers disabled to keep LSP fallback from masking formatter failures.
+The server group starts real clients one at a time in a temporary Git repository. It checks initialization, mappings, clangd launch arguments, Markdown link navigation and diagnostics, ShellCheck diagnostics, and TypeScript and Protobuf formatting after the servers are ready. The formatting readiness probe retries a timeout once with a 20-second budget after the initial eight seconds. Other errors fail immediately. The actual save uses the normal editor timeout and runs once. The sqls fixture uses in-memory SQLite. No external database or GitHub account is required. Other groups start with the configured language servers disabled to keep LSP fallback from masking formatter failures.
 
 The languages group runs Prettier and eslint_d in a temporary home, checks nested project configs, and verifies that lint diagnostics respond to unsaved edits. It keeps SchemaStore’s filename associations for `package.json` and GitHub Actions workflows and substitutes a local schema to test both language servers without downloading schemas.
 

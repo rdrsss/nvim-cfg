@@ -75,7 +75,7 @@ return {
       ) or vim.fn.expand("%:p:h")
     end
 
-    dap.adapters.lldb = { type = "executable", command = "xcrun", args = { "lldb-dap" } }
+    dap.adapters.lldb = require("config.tools").lldb
     for _, ft in ipairs({ "c", "cpp", "rust", "zig" }) do
       dap.configurations[ft] = {
         {

@@ -2,20 +2,20 @@
 
 Personal Neovim configuration built with [lazy.nvim](https://github.com/folke/lazy.nvim). See the [plugin maintenance guide](docs/PLUGIN_NOTES.md) for configuration files and focused tests.
 
-This is my personal setup for **Apple Silicon macOS with Homebrew**. Other platforms need adjustments, especially the hardcoded clangd path in `lua/plugins/lsp.lua`.
+I use **Apple Silicon macOS with Homebrew**. Continuous integration runs on Ubuntu 24.04 x86-64, with a weekly macOS check.
 
 ## Requirements
 
 - Neovim >= 0.12 (use 0.12.7 or newer for debugging and the full test suite)
-- Xcode Command Line Tools (`xcode-select --install`) for `make` and a C compiler — needed to build telescope-fzf-native and treesitter parsers
+- Make and a C/C++ toolchain for telescope-fzf-native and Treesitter. Install the Xcode Command Line Tools on macOS or `build-essential` on Ubuntu.
 
 ### System dependencies
 
 Mason installs lua_ls, gopls, rust_analyzer, pyright, sqls, graphql, zls, ts_ls, taplo, neocmake, jsonls, yamlls, bashls and marksman. The explicit list in `lua/plugins/lsp.lua` controls which servers Neovim enables.
 
-- **Zig** uses `/opt/homebrew/bin/zls` when available, with Mason as a fallback. Keep ZLS and Zig on the same major and minor version.
-- **C/C++** uses Homebrew LLVM's `/opt/homebrew/opt/llvm/bin/clangd` to match the local compiler and avoid C++20 module PCM compatibility issues.
-- **Protobuf** uses Homebrew's `buf` for buf_ls because Mason's `buf-language-server` package is archived.
+- **Zig** uses `/opt/homebrew/bin/zls` on macOS or the system `zls` on Linux, with Mason as a fallback. Keep ZLS and Zig on the same major and minor version.
+- **C/C++** uses `/opt/homebrew/opt/llvm/bin/clangd` on macOS and `clangd` on PATH on Linux. The experimental modules flag is enabled only for Homebrew LLVM.
+- **Protobuf** uses the system `buf` for buf_ls because Mason's `buf-language-server` package is archived.
 
 Everything else — formatters, language runtimes invoked by those formatters, and the search tools Telescope shells out to — must be installed on the system:
 
@@ -46,7 +46,9 @@ Everything else — formatters, language runtimes invoked by those formatters, a
 | `curl` | HTTP requests from .http and .rest files |
 | `font-jetbrains-mono-nerd-font` | A Nerd Font for icons (Homebrew cask) |
 
-After cloning, run `make deps` from the repository root. This installs Neovim if needed and uses Homebrew for missing commands. If Neovim is already available, preview the formula list with `nvim -l scripts/deps.lua --dry-run`. Existing executables are accepted without upgrading them. The terminal font is optional and installed separately.
+**Linux** — Install the tools in the table and put `clangd`, `clang-format`, `fd`, `lldb-dap` and `xdg-open` (from `xdg-utils`) on PATH. Ubuntu packages may expose `fdfind` and `lldb-dap-18` instead. See [the CI setup](scripts/ci-linux.sh) for the executable names and versions. On Linux, `make deps` checks for missing tools without installing packages.
+
+**macOS** — After cloning, run `make deps` from the repository root. This installs Neovim if needed and uses Homebrew for missing commands. If Neovim is already available, preview the formula list with `nvim -l scripts/deps.lua --dry-run`. Existing executables are accepted without upgrading them. The terminal font is optional and installed separately.
 
 ```sh
 brew install --cask font-jetbrains-mono-nerd-font
@@ -80,7 +82,7 @@ Back up any existing config, then clone:
 git clone https://github.com/rdrsss/nvim-cfg ~/.config/nvim
 cd ~/.config/nvim
 make deps
-export PATH="/opt/homebrew/opt/llvm/bin:$PATH"
+if [ "$(uname -s)" = Darwin ]; then export PATH="/opt/homebrew/opt/llvm/bin:$PATH"; fi
 make provision
 make health
 ```
@@ -97,7 +99,7 @@ If you skipped `make provision`, run `:MasonInstall prettier eslint_d`. Install 
 
 ### Debug adapters
 
-If you skipped `make provision`, run `:MasonInstall delve debugpy js-debug-adapter` once. Native debugging uses the LLDB adapter supplied by Xcode or the Command Line Tools. Check it with `xcrun --find lldb-dap`. For the locked nvim-dap version use Neovim 0.12.7 or newer.
+If you skipped `make provision`, run `:MasonInstall delve debugpy js-debug-adapter` once. On macOS, check the Xcode LLDB adapter with `xcrun --find lldb-dap`. On Linux, check the executable with `command -v lldb-dap`. For the locked nvim-dap version use Neovim 0.12.7 or newer.
 
 ## Testing
 
@@ -132,7 +134,7 @@ Persistent undo and swap recovery are enabled. After a crash, use `:recover` to 
 
 Project-local config is enabled with `exrc`: Neovim can load `.nvim.lua`, `.nvimrc`, or `.exrc` from the current directory and its parents after a trust prompt. Use `:trust` to manage approval; trusted Lua config can execute code.
 
-For C++ modules, clangd uses the compilation database at each client's project root. If `compile_commands.json` is a symlink into a build directory, its resolved directory is passed to clangd. When no root-level database exists, clangd uses its normal discovery behavior. Build with the matching Homebrew LLVM toolchain for module compatibility.
+For C++ modules, clangd uses the compilation database at each client's project root. If `compile_commands.json` is a symlink into a build directory, its resolved directory is passed to clangd. When no root-level database exists, clangd uses its normal discovery behavior. Build with the matching LLVM toolchain for module compatibility.
 
 ### Large files
 
@@ -281,7 +283,7 @@ Use uppercase `T` for Neotest in Go and pytest projects. Save edits first. Start
 | `<leader>Ts` | Toggle the interactive test summary |
 | `<leader>Tn` / `<leader>Tf` | Run the nearest test or current test file |
 | `<leader>Td` | Debug the nearest test using Delve or debugpy |
-| `<leader>To` | Open output for the nearest test |
+| `<leader>To` | Open output for the nearest test. If a Go failure has no output, show the file report from that run. |
 | `<leader>Tj` / `<leader>Tk` | Jump to the next or previous failed test in the file |
 | `<leader>Tr` | Rerun failed tests in the current file |
 | `<leader>Tl` | Repeat the last Neotest run |
@@ -528,7 +530,7 @@ LuaSnip loads friendly-snippets on demand. For example, type `req` in Lua and se
 
 | Language | LSP | Formatter | Treesitter | Configured Inlay Hints |
 |----------|-----|-----------|------------|-------------|
-| C/C++ | clangd (Homebrew LLVM) | clang-format | yes | yes |
+| C/C++ | clangd | clang-format | yes | yes |
 | Go | gopls | gofmt | yes | yes |
 | Lua | lua_ls | stylua | yes | -- |
 | Rust | rust_analyzer | rustfmt | yes | -- |

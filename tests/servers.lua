@@ -1,4 +1,5 @@
 return function(T)
+  local formatter_ready = dofile(T.root .. "/tests/formatter_ready.lua")
   local function version(tool, args)
     T.need(tool)
     local result = vim.system({ tool, args }, { text = true }):wait(3000)
@@ -17,10 +18,11 @@ return function(T)
   T.file("sqls.yml", { "connections:", "  - driver: sqlite3", "    dataSourceName: ':memory:'" })
   vim.lsp.config("sqls", { cmd = { "sqls", "--config", T.cwd .. "/sqls.yml" } })
   T.file("go.mod", { "module example.local/test" })
-  T.file("tsconfig.json", { "{}" })
+  T.file("tsconfig.json", { '{"files":["test.ts"],"compilerOptions":{"types":[]}}' })
   T.file("build/compile_commands.json", { "[]" })
   assert(vim.uv.fs_symlink("build/compile_commands.json", "compile_commands.json"))
   T.file("target.md", { "# Target" })
+  local clangd = require("config.tools").clangd
   local cases = {
     { "toml", "taplo", "taplo" },
     { "cmake", "neocmake", "neocmakelsp" },
@@ -28,7 +30,7 @@ return function(T)
     { "yaml", "yamlls", "yaml-language-server" },
     { "sh", "bashls", "bash-language-server", "#!/bin/bash\necho $foo" },
     { "md", "marksman", "marksman", "# Title\n\n[Target](target.md)" },
-    { "cpp", "clangd", "/opt/homebrew/opt/llvm/bin/clangd" },
+    { "cpp", "clangd", clangd },
     { "go", "gopls", "gopls" },
     { "lua", "lua_ls", "lua-language-server" },
     { "py", "pyright", "pyright-langserver" },
@@ -53,19 +55,15 @@ return function(T)
     end
     return start(command, ...)
   end
-  local buffers = {}
+  -- Start one server at a time so cold indexing doesn't race every other
+  -- server's initialization deadline on a shared CI runner.
+  local buffers, clients = {}, {}
   for _, case in ipairs(cases) do
-    local ext, name, tool, input = unpack(case)
-    if vim.fn.executable(tool) == 1 then
-      T.open("test." .. ext, vim.split(input or "", "\n"))
-      buffers[name] = vim.api.nvim_get_current_buf()
-    end
-  end
-  local clients = {}
-  for _, case in ipairs(cases) do
-    local ext, name, tool, _, output = unpack(case)
+    local ext, name, tool, input, output = unpack(case)
     T.test("one initialized " .. name .. " client", function()
       T.need(tool)
+      T.open("test." .. ext, vim.split(input or "", "\n"))
+      buffers[name] = vim.api.nvim_get_current_buf()
       local filter = { name = name, bufnr = buffers[name] }
       assert(
         vim.wait(10000, function()
@@ -84,8 +82,7 @@ return function(T)
         vim.api.nvim_set_current_buf(buffers[name])
         -- Initialization can finish while the server is still indexing the project.
         local params = vim.lsp.util.make_formatting_params({})
-        local reply, err = clients[name]:request_sync("textDocument/formatting", params, 8000, buffers[name])
-        assert(reply and not reply.err, vim.inspect(err or reply))
+        formatter_ready(clients[name], params, buffers[name])
         vim.cmd("silent write")
         T.eq(output, table.concat(vim.fn.readfile("test." .. ext), "\n"))
       end)
@@ -144,9 +141,9 @@ return function(T)
     T.eq(0, vim.wo.conceallevel)
     assert(not package.loaded.mdkite)
   end)
-  T.test("clangd uses Homebrew LLVM and resolved compilation database", function()
+  T.test("clangd uses platform LLVM and resolved compilation database", function()
     assert(clients.clangd and clang_command, "missing clangd launch")
-    T.eq("/opt/homebrew/opt/llvm/bin/clangd", clang_command[1])
+    T.eq(clangd, clang_command[1])
     local expected = "--compile-commands-dir=" .. vim.uv.fs_realpath("build")
     assert(vim.tbl_contains(clang_command, expected), vim.inspect(clang_command))
   end)

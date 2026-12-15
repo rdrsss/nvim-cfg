@@ -1,4 +1,10 @@
-local M = {}
+local mac = vim.fn.has("mac") == 1
+local M = {
+  clangd = mac and "/opt/homebrew/opt/llvm/bin/clangd" or "clangd",
+  lldb = mac and { type = "executable", command = "xcrun", args = { "lldb-dap" } }
+    or { type = "executable", command = "lldb-dap" },
+}
+
 -- Formula names for system commands used by the editor and test suite.
 M.formula = {
   sqlite3 = "sqlite",
@@ -40,6 +46,9 @@ M.commands = {
   "sqlfluff",
   "actionlint",
 }
+if vim.fn.has("linux") == 1 then
+  table.insert(M.commands, "xdg-open")
+end
 
 function M.packages()
   local packages = { "debugpy", "delve", "js-debug-adapter", "prettier", "eslint_d" }

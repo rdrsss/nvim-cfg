@@ -187,6 +187,25 @@ return function(T)
       end))
     end)
   end
+  T.test("empty Go failure output falls back to the same run's file report", function()
+    local client = { listeners = {} }
+    require("neotest.config").consumers.failures(client)
+    T.file("empty.log", {})
+    T.file("detail.log", { "test output" })
+    T.file("suite.log", { "file output" })
+    local results = {
+      ["sample.go"] = { status = "failed", output = "suite.log" },
+      ["sample.go::Empty"] = { status = "failed", output = "empty.log" },
+      ["sample.go::Detail"] = { status = "failed", output = "detail.log" },
+      ["other.go::Empty"] = { status = "failed", output = "empty.log" },
+    }
+    client.listeners.results("go", results, true)
+    T.eq("empty.log", results["sample.go::Empty"].output)
+    client.listeners.results("go", results, false)
+    T.eq("suite.log", results["sample.go::Empty"].output)
+    T.eq("detail.log", results["sample.go::Detail"].output)
+    T.eq("empty.log", results["other.go::Empty"].output)
+  end)
   T.test("nested failures rerun the most specific failed test", function()
     local function position(id)
       return { id = id, type = "test" }
@@ -200,6 +219,7 @@ return function(T)
     end)
     local runs = {}
     local client = {
+      listeners = {},
       get_position = function()
         return tree, "fixture"
       end,

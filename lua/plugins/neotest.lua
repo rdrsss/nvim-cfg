@@ -18,8 +18,25 @@ local function python(root)
   return fn.exepath("python3")
 end
 
--- Rerun the parent only when none of its subtests failed.
 local function failures(client)
+  -- A streamed Go failure can have an empty output file even when the file
+  -- report contains the failure. Never borrow output from a previous run.
+  client.listeners.results = function(_, results, partial)
+    if partial then
+      return
+    end
+    for id, result in pairs(results) do
+      local file = id:match("^(.-%.go)::")
+      local report = file and results[file]
+      if report and report.output and result.status == "failed" then
+        local stat = result.output and vim.uv.fs_stat(result.output)
+        if not stat or stat.size == 0 then
+          result.output = report.output
+        end
+      end
+    end
+  end
+
   return {
     rerun = function()
       local path = vim.api.nvim_buf_get_name(0)
@@ -28,6 +45,7 @@ local function failures(client)
         local failed = {}
         if tree then
           local results = client:get_results(adapter)
+          -- Rerun the parent only when none of its subtests failed.
           local function collect(node)
             local before = #failed
             for _, child in ipairs(node:children()) do

@@ -1,3 +1,6 @@
+-- Capture the system ZLS paired with Zig before Mason prepends its own bin directory.
+local zls = vim.fn.has("mac") == 1 and "/opt/homebrew/bin/zls" or vim.fn.exepath("zls")
+
 return {
   {
     "williamboman/mason.nvim",
@@ -74,10 +77,12 @@ return {
       vim.lsp.config("clangd", {
         cmd = function(dispatchers, config)
           local cmd = {
-            "/opt/homebrew/opt/llvm/bin/clangd",
-            "--experimental-modules-support",
+            require("config.tools").clangd,
             "--background-index",
           }
+          if vim.fn.has("mac") == 1 then
+            table.insert(cmd, "--experimental-modules-support")
+          end
           -- C++ modules: out-of-tree module sources (e.g. libc++'s std.cppm)
           -- are only found when the compile-commands dir is forced explicitly.
           local cdb = config.root_dir and vim.fn.resolve(config.root_dir .. "/compile_commands.json")
@@ -130,8 +135,6 @@ return {
         },
       })
 
-      -- Prefer Homebrew ZLS when using Homebrew Zig. Mason supplies the fallback.
-      local zls = "/opt/homebrew/bin/zls"
       if vim.fn.executable(zls) == 1 then
         vim.lsp.config("zls", { cmd = { zls } })
       end

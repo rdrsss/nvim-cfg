@@ -10,3 +10,13 @@ for name, pin in pairs(lock) do
   assert(#pin.commit == 40 and pin.commit:match("^%x+$"), name)
 end
 print("Lua syntax and lockfile valid")
+
+local tools = dofile("lua/config/tools.lua")
+if vim.fn.has("linux") == 1 then
+  assert(tools.clangd == "clangd" and tools.lldb.command == "lldb-dap", "Linux requires PATH-based LLVM tools")
+else
+  assert(
+    tools.clangd == "/opt/homebrew/opt/llvm/bin/clangd" and tools.lldb.command == "xcrun",
+    "expected Homebrew LLVM and Xcode"
+  )
+end

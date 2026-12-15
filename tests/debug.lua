@@ -30,10 +30,21 @@ return function(T)
   end)
 
   T.test("debug adapter executables are available", function()
-    for _, tool in ipairs({ "xcrun", "debugpy-adapter", "js-debug-adapter", "dlv", "node", "python3" }) do
+    for _, tool in ipairs({
+      require("dap").adapters.lldb.command,
+      "debugpy-adapter",
+      "js-debug-adapter",
+      "dlv",
+      "node",
+      "python3",
+    }) do
       T.need(tool)
     end
-    T.eq(0, vim.system({ "xcrun", "--find", "lldb-dap" }):wait(5000).code)
+    if vim.fn.has("mac") == 1 then
+      T.eq(0, vim.system({ "xcrun", "--find", "lldb-dap" }):wait(5000).code)
+    else
+      T.eq("lldb-dap", require("dap").adapters.lldb.command)
+    end
   end)
   T.file("go.mod", { "module example.org/debug", "go 1.21" })
   local cases = {
